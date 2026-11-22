@@ -1,0 +1,66 @@
+"""Patch hooks into app.<hash>.js, bundle src/extras.js (+ QR lib) into extras.<hash>.js,
+and update index.html + assets.json. Safe to run again after editing src/extras.js.
+
+Usage: python3 tools/build-extras.py   (from the site folder)
+"""
+import hashlib, json, os, re
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+P = lambda *a: os.path.join(root, *a)
+h10 = lambda s: hashlib.sha1(s.encode()).hexdigest()[:10]
+
+idx = open(P("index.html"), encoding="utf-8").read()
+app_name = re.search(r'<script src="(app\.[0-9a-f]{10}\.js)"></script>', idx).group(1)
+app = open(P(app_name), encoding="utf-8").read()
+
+# --- 1) Hooks in the app (idempotent) ---
+MARK = "/*sr-hooks*/"
+PAGES_FROM = 'r.forEach((d,m)=>{d.querySelector(".pgf").textContent=(B.settings.school?B.settings.school+"  ·  ":"")+"صفحة "+g(m+1)+" من "+g(r.length)+ac()}),'
+PAGES_HOOK = '(function(){try{window.__srPages&&window.__srPages(r,A)}catch(_){}})(),'
+if MARK in app and PAGES_HOOK not in app:
+    assert app.count(PAGES_FROM) == 1
+    app = app.replace(PAGES_FROM, PAGES_FROM + PAGES_HOOK)
+if MARK not in app:
+    # a) Read access to the app's internal state for extras.js (direct eval sees the closure).
+    assert app.endswith("})();"), "unexpected end of app script"
+    app = app[:-len("})();")] + MARK + ';window.__SR={get:function(n){try{return eval(n)}catch(e){}}};' + "})();"
+    # b) Let extras.js adjust HTML before it becomes a PDF.
+    a = "async function Ht(A,t,e){"
+    assert app.count(a) == 1
+    app = app.replace(a, a + 'try{(e||"html")==="html"&&window.__srPrint&&(t=window.__srPrint(A,t))}catch(_){}')
+    b = "async function Ks(A,t,e){const s=!!(e&&e.landscape),a=s?Uo:Fo,o=s?Fo:Uo;if(t=To(t),"
+    assert app.count(b) == 1
+    app = app.replace(b, b + '(function(){try{window.__srPrint&&(t=window.__srPrint(A,t))}catch(_){}})(),')
+    assert app.count(PAGES_FROM) == 1
+    app = app.replace(PAGES_FROM, PAGES_FROM + PAGES_HOOK)
+
+new_app = "app." + h10(app) + ".js"
+if new_app != app_name:
+    open(P(new_app), "w", encoding="utf-8").write(app)
+    os.remove(P(app_name))
+    idx = idx.replace(app_name, new_app)
+
+# --- 2) Bundle extras ---
+qr = open(P("src", "qrcode.min.js"), encoding="utf-8").read()
+ex = open(P("src", "extras.js"), encoding="utf-8").read()
+bundle = ("/* qrcode-generator 1.4.4 — Kazuhiko Arase — MIT License */\n" + qr +
+          "\n/* السجلات المدرسية — extras */\n" + ex)
+ex_name = "extras." + h10(bundle) + ".js"
+for f in os.listdir(root):
+    if re.fullmatch(r"extras\.[0-9a-f]{10}\.js", f) and f != ex_name:
+        os.remove(P(f))
+open(P(ex_name), "w", encoding="utf-8").write(bundle)
+
+tag = re.compile(r'<script src="extras\.[0-9a-f]{10}\.js" defer></script>')
+new_tag = f'<script src="{ex_name}" defer></script>'
+if tag.search(idx):
+    idx = tag.sub(new_tag, idx)
+else:
+    m = re.search(r'<script src="app\.[0-9a-f]{10}\.js"></script>', idx)
+    idx = idx[:m.end()] + "\n" + new_tag + idx[m.end():]
+open(P("index.html"), "w", encoding="utf-8").write(idx)
+
+assets = json.load(open(P("assets.json")))
+assets["app"], assets["extras"] = new_app, ex_name
+json.dump(assets, open(P("assets.json"), "w"), indent=0)
+print("app:", new_app, "| extras:", ex_name, f"({len(bundle.encode())//1024} KB)")
