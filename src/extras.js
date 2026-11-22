@@ -86,7 +86,14 @@
     var ov = document.createElement("div");
     ov.className = "srx-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     ov.innerHTML = '<div class="srx-box">' + html + "</div>";
-    var close = function () { ov.remove(); document.removeEventListener("keydown", onKey); };
+    /* On phones, a page wider than the screen (e.g. the attendance table) widens the layout
+       viewport and pushes a fixed overlay off-screen; clip sideways overflow while open. */
+    var H = document.documentElement, oldX = [H.style.overflowX, document.body.style.overflowX];
+    H.style.overflowX = document.body.style.overflowX = "hidden";
+    var close = function () {
+      ov.remove(); document.removeEventListener("keydown", onKey);
+      H.style.overflowX = oldX[0]; document.body.style.overflowX = oldX[1];
+    };
     var onKey = function (e) { if (e.key === "Escape") close(); };
     ov.addEventListener("click", function (e) { if (e.target === ov || e.target.closest("[data-close]")) close(); });
     document.addEventListener("keydown", onKey);
@@ -394,8 +401,187 @@
     }).catch(function () {});
   }
 
+  /* ---------- 6) Student QR cards + camera scanner for late arrivals ---------- */
+  var JSQR_SRC = "__JSQR__";                      // filled in by tools/build-extras.py
+  var CODE_PREFIX = "SRS:";                       // card QR = "SRS:" + student id (no names inside)
+  var students = function () { try { return (SR("lA") || function () { return []; })() || []; } catch (e) { return []; } };
+  var classes = function () { try { return (SR("fA") || function () { return []; })() || []; } catch (e) { return []; } };
+  var hhmm = function () { var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
+
+  function cardHtml(s, S) {
+    var q = window.qrcode(0, "M"); q.addData(CODE_PREFIX + s.id); q.make();
+    return '<div style="width:85mm;height:54mm;box-sizing:border-box;border:.3mm solid #0e5c55;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;background:#fff;direction:rtl;font-family:\'IBM Plex Sans Arabic\',sans-serif">' +
+      '<div style="background:#0e5c55;color:#fff;padding:2mm 3mm;font:700 8.5pt/1.3 \'IBM Plex Sans Arabic\',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(S.school || "المدرسة") + "</div>" +
+      '<div style="flex:1;display:flex;align-items:center;gap:3mm;padding:2.5mm 3mm">' +
+      '<div style="flex:1;min-width:0"><div style="font:700 12pt/1.35 \'IBM Plex Sans Arabic\',sans-serif;color:#14211f">' + esc(s.name) + '</div>' +
+      '<div style="font:500 9pt/1.6 \'IBM Plex Sans Arabic\',sans-serif;color:#4f6f69">الفصل: ' + esc(s.cls || "—") + "</div>" +
+      '<div style="font:400 7pt/1.5 \'IBM Plex Sans Arabic\',sans-serif;color:#7a8f8a;margin-top:1mm">بطاقة الطالب' + (S.year ? " · " + esc(S.year) + "هـ" : "") + "</div></div>" +
+      '<img src="' + q.createDataURL(6, 0) + '" alt="" style="width:30mm;height:30mm;image-rendering:pixelated;flex:none"></div></div>';
+  }
+  function printCards(cls) {
+    var Ks = SR("Ks"), S = (SR("B") || {}).settings || {};
+    var list = students().filter(function (s) { return s && s.id && s.name && (!cls || s.cls === cls); });
+    if (!list.length) { toast("لا يوجد طلاب في هذا الفصل. أضفهم من «الطلاب والفصول»."); return; }
+    list.sort(function (a, b) { return String(a.cls || "").localeCompare(String(b.cls || ""), "ar") || String(a.name).localeCompare(String(b.name), "ar"); });
+    var rows = [];
+    for (var i = 0; i < list.length; i += 2)
+      rows.push('<div class="srx-cardrow" style="display:flex;gap:6mm;justify-content:center;margin:0 0 5mm">' + cardHtml(list[i], S) + (list[i + 1] ? cardHtml(list[i + 1], S) : '<div style="width:85mm"></div>') + "</div>");
+    var title = "بطاقات الطلاب" + (cls ? " - " + cls : "");
+    if (typeof Ks === "function") Ks(title, [{ title: title, html: '<p style="text-align:center;font-size:10pt;color:#555;margin:0 0 4mm">قصّ البطاقات على الحواف، ويمكن تغليفها لتدوم طوال العام. الرمز لا يحتوي اسم الطالب.</p>' + rows.join("") }]);
+  }
+
+  var saving = Promise.resolve();
+  function markLate(stu, undo) {
+    var job = saving.then(function () {
+      var X = SR("X"), W = SR("W"), I = SR("I");
+      var day = X(), month = day.slice(0, 7).replace("-", "_");
+      var key = "att_" + month, rec = JSON.parse(JSON.stringify(I(key, { days: {} }) || { days: {} }));
+      rec.days = rec.days || {};
+      var d = rec.days[day] || { abs: [], late: [] }; d.abs = d.abs || []; d.late = d.late || [];
+      var had = d.late.indexOf(stu.id) >= 0;
+      if (!undo && had) return "dup";
+      if (undo) d.late = d.late.filter(function (x) { return x !== stu.id; });
+      else { d.late.push(stu.id); d.abs = d.abs.filter(function (x) { return x !== stu.id; }); }   // came late, so not absent
+      rec.days[day] = d;
+      var tk = "xlate_" + month, times = JSON.parse(JSON.stringify(I(tk, {}) || {}));
+      times[day] = times[day] || {};
+      if (undo) delete times[day][stu.id]; else times[day][stu.id] = hhmm();
+      return Promise.resolve(W(key, rec)).then(function () { return W(tk, times); }).then(function () { return undo ? "undone" : "ok"; });
+    });
+    saving = job.catch(function () {});
+    return job;
+  }
+  function todayLate() {
+    var X = SR("X"), I = SR("I"); if (!X || !I) return [];
+    var day = X(), month = day.slice(0, 7).replace("-", "_");
+    var d = ((I("att_" + month, { days: {} }) || {}).days || {})[day] || {};
+    var times = ((I("xlate_" + month, {}) || {})[day]) || {};
+    var byId = {}; students().forEach(function (s) { byId[s.id] = s; });
+    return (d.late || []).map(function (id) { return { s: byId[id] || { id: id, name: "طالب غير معروف" }, t: times[id] || "" }; }).reverse();
+  }
+  function beep(ok) {
+    try {
+      var A = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      var o = A.createOscillator(), g = A.createGain(); o.connect(g); g.connect(A.destination);
+      o.frequency.value = ok ? 880 : 300; g.gain.value = 0.15; o.start(); o.stop(A.currentTime + (ok ? 0.12 : 0.3));
+    } catch (e) {}
+    try { var ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ok ? 60 : [80, 60, 80]); } catch (e) {}
+  }
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script"); s.src = JSQR_SRC; s.onload = function () { window.jsQR ? res(window.jsQR) : rej(); }; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  function openScanner() {
+    var m = modal('<h2>📷 مسح بطاقات المتأخرين</h2><p class="srx-sub">وجّه الكاميرا إلى رمز بطاقة الطالب؛ يُسجَّل متأخرًا اليوم في «الحضور والغياب» فورًا.</p>' +
+      '<div class="srx-cam"><video playsinline muted></video><i></i></div>' +
+      '<div class="srx-scanmsg" id="srxMsg" aria-live="assertive">جارٍ تشغيل الكاميرا…</div>' +
+      '<div class="srx-row" style="margin-top:8px"><input class="srx-in" id="srxManual" list="srxStuDL" placeholder="نسي بطاقته؟ اكتب اسمه…" autocomplete="off"><button class="srx-btn" id="srxAdd">تسجيل</button></div>' +
+      '<datalist id="srxStuDL">' + students().map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.cls || "") + "</option>"; }).join("") + "</datalist>" +
+      '<h3 class="srx-h3">متأخرو اليوم <span id="srxCount"></span></h3><ul class="srx-late" id="srxList"></ul>' +
+      '<div class="srx-row"><button class="srx-btn" data-close>إنهاء</button></div>');
+    var video = m.el.querySelector("video"), msg = m.el.querySelector("#srxMsg"), stream = null, stopped = false, last = {}, timer = null;
+    var byId = {}; students().forEach(function (s) { byId[s.id] = s; });
+    var render = function () {
+      var L = todayLate();
+      m.el.querySelector("#srxCount").textContent = "(" + AR(L.length) + ")";
+      m.el.querySelector("#srxList").innerHTML = L.map(function (x) {
+        return "<li><b>" + esc(x.s.name) + "</b><span>" + esc(x.s.cls || "") + "</span><span class=\"num\">" + AR(x.t) + '</span><button type="button" data-undo="' + esc(x.s.id) + '" title="إلغاء التسجيل">✕</button></li>';
+      }).join("") || '<li class="empty">لم يُسجَّل أحد بعد.</li>';
+    };
+    var show = function (text, kind) { msg.textContent = text; msg.className = "srx-scanmsg " + (kind || ""); };
+    var handle = function (stu) {
+      if (!stu) { beep(false); show("⚠️ بطاقة غير معروفة — ليست لطالب في هذه المدرسة", "bad"); return; }
+      markLate(stu).then(function (r) {
+        if (r === "dup") { beep(false); show("ℹ️ " + stu.name + " مسجّل متأخرًا من قبل", "warn"); }
+        else { beep(true); show("✓ " + stu.name + " · " + (stu.cls || "") + " · " + AR(hhmm()), "ok"); }
+        render();
+      }).catch(function () { beep(false); show("تعذّر الحفظ، حاول مرة أخرى", "bad"); });
+    };
+    var onCode = function (raw) {
+      var now = Date.now(); if (last[raw] && now - last[raw] < 4000) return; last[raw] = now;
+      if (raw.indexOf(CODE_PREFIX) !== 0) { beep(false); show("⚠️ هذا ليس رمز بطاقة طالب", "bad"); return; }
+      handle(byId[raw.slice(CODE_PREFIX.length)]);
+    };
+    m.el.querySelector("#srxAdd").onclick = function () {
+      var inp = m.el.querySelector("#srxManual"), v = inp.value.trim(); if (!v) return;
+      var hit = students().filter(function (s) { return s.name === v; });
+      if (hit.length === 1) { handle(hit[0]); inp.value = ""; } else show(hit.length ? "أكثر من طالب بهذا الاسم؛ استخدم البطاقة" : "لم أجد طالبًا بهذا الاسم", "bad");
+    };
+    m.el.querySelector("#srxManual").addEventListener("keydown", function (e) { if (e.key === "Enter") m.el.querySelector("#srxAdd").click(); });
+    m.el.querySelector("#srxList").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-undo]"); if (!b) return;
+      var stu = byId[b.getAttribute("data-undo")] || { id: b.getAttribute("data-undo") };
+      markLate(stu, true).then(function () { show("أُلغي تسجيل " + (stu.name || "الطالب"), ""); render(); });
+    });
+    var cleanup = function () {
+      stopped = true; clearTimeout(timer);
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      var re = SR("Cs"); if (/^#attendance$/.test(location.hash) && typeof re === "function") try { re(); } catch (e) {}
+    };
+    var origClose = m.close; m.close = function () { cleanup(); origClose(); };
+    new MutationObserver(function (_, ob) { if (!document.contains(m.el)) { cleanup(); ob.disconnect(); } }).observe(document.body, { childList: true });
+    render();
+    if (!students().length) { show("أضف قائمة الطلاب أولًا من «الطلاب والفصول».", "bad"); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show("المتصفح لا يسمح بالكاميرا هنا؛ استخدم خانة الاسم بالأسفل.", "bad"); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false }).then(function (s) {
+      if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = s; video.srcObject = s; return video.play();
+    }).then(function () {
+      if (stopped || !stream) return;
+      var useNative = "BarcodeDetector" in window;
+      var detector = null;
+      var ready = useNative
+        ? window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f.indexOf("qr_code") < 0) throw 0; detector = new window.BarcodeDetector({ formats: ["qr_code"] }); })
+        : Promise.reject();
+      var canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ready.catch(function () { detector = null; return loadJsQR(); }).then(function () {
+        show("جاهز — وجّه الكاميرا إلى البطاقة", "");
+        var tick = function () {
+          if (stopped) return;
+          var p;
+          if (detector) p = detector.detect(video).then(function (r) { return r[0] && r[0].rawValue; });
+          else {
+            var w = Math.min(640, video.videoWidth || 640), h = Math.round(w * (video.videoHeight || 480) / (video.videoWidth || 640));
+            canvas.width = w; canvas.height = h; ctx.drawImage(video, 0, 0, w, h);
+            var r = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+            p = Promise.resolve(r && r.data);
+          }
+          p.then(function (code) { if (code) onCode(code); }).catch(function () {}).then(function () { timer = setTimeout(tick, 250); });
+        };
+        tick();
+      }).catch(function () { show("تعذّر تشغيل قارئ الرموز؛ استخدم خانة الاسم بالأسفل.", "bad"); });
+    }).catch(function (err) {
+      show(err && err.name === "NotAllowedError" ? "اسمح للموقع باستخدام الكاميرا من إعدادات المتصفح، أو استخدم خانة الاسم." : "لم أجد كاميرا؛ استخدم خانة الاسم بالأسفل.", "bad");
+    });
+  }
+  function openCards() {
+    var cl = classes();
+    var m = modal('<h2>🪪 بطاقات الطلاب وماسح التأخر</h2><p class="srx-sub">اطبع لكل طالب بطاقة عليها رمز، ثم امسح بطاقات المتأخرين بكاميرا الجوال عند البوابة؛ يُسجَّلون في «الحضور والغياب» فورًا مع وقت الوصول.</p>' +
+      '<div class="srx-row" style="align-items:center"><label style="font-weight:700">الفصل <select class="srx-in" id="srxCls" style="width:auto"><option value="">كل الفصول</option>' +
+      cl.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("") + '</select></label><button class="srx-btn" id="srxPrintCards">🖨️ طباعة البطاقات (PDF)</button></div>' +
+      '<div class="srx-row"><button class="srx-btn pri" id="srxOpenScan">📷 فتح ماسح المتأخرين</button><button class="srx-btn" data-close>إغلاق</button></div>');
+    m.el.querySelector("#srxPrintCards").onclick = function () { var c = m.el.querySelector("#srxCls").value; m.close(); printCards(c); };
+    m.el.querySelector("#srxOpenScan").onclick = function () { m.close(); openScanner(); };
+  }
+  css.textContent += [
+    ".srx-cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:52vh;margin:0 auto}",
+    ".srx-cam video{width:100%;height:100%;object-fit:cover;display:block}",
+    ".srx-cam i{position:absolute;inset:18% 22%;border:3px solid #f2b53a;border-radius:14px;box-shadow:0 0 0 999px #0005}",
+    ".srx-scanmsg{margin-top:10px;padding:10px 14px;border-radius:10px;font-weight:700;background:var(--auto-bg,#f2f6f4);font-size:16px;min-height:24px}",
+    ".srx-scanmsg.ok{background:#e3f5e9;color:#1f7a43}.srx-scanmsg.warn{background:#fff6dd;color:#8a6500}.srx-scanmsg.bad{background:#fde8e6;color:#a23a2e}",
+    ".srx-in{font:inherit;flex:1;min-width:0;border:1px solid var(--rule,#c9d3cf);border-radius:10px;padding:9px 12px;background:var(--sheet,#fff);color:inherit}",
+    ".srx-h3{margin:16px 0 6px;font-size:16px}",
+    ".srx-late{list-style:none;margin:0;padding:0;max-height:30vh;overflow:auto;border:1px solid var(--rule,#e1e8e4);border-radius:10px}",
+    ".srx-late li{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--rule,#eef2f0)}",
+    ".srx-late li:first-child{border-top:0}.srx-late li.empty{display:block;opacity:.7}",
+    ".srx-late li span{opacity:.75;font-size:14px}.srx-late button{border:0;background:none;color:#a23a2e;font-size:16px;cursor:pointer;padding:2px 6px}"
+  ].join("\n");
+
   /* ---------- injection into the app's pages ---------- */
-  var ICON = { tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤" };
+  var ICON = { tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
   function toolCard(id, color, title, desc, extra) {
     return '<a class="tcard2" href="#tools" data-srx="' + id + '" style="--c:#0E5C55;--tc:' + color + '"><span class="ti" style="font-size:24px">' + ICON[id] +
       '</span><span class="tx"><b>' + title + "</b><span>" + desc + "</span>" + (extra || "") + "</span></a>";
@@ -405,10 +591,15 @@
     if (first && /^#tools$/.test(location.hash) && !document.getElementById("srxTools")) {
       var qrOn = opt("qr", "1") === "1", vOn = opt("voice", "1") === "1";
       first.insertAdjacentHTML("beforebegin", '<section class="tsec" id="srxTools" style="--c:#0E5C55"><h2 class="tsh"><span class="tse">✨</span>أدوات جديدة</h2><div class="tgrid2">' +
+        toolCard("cards", "#0e5c55", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال فيُسجَّلون فورًا.") +
         toolCard("tree", "#2e9e5b", "شجرة الإنجاز", "صورة لإنجاز مدرستك: ورقة لكل سجل تخضرّ مع إنجازه، جاهزة للمشاركة.") +
         toolCard("merge", "#3d7eb9", "دمج نسختين احتياطيتين", "اجمع عمل أكثر من جهاز (القائد والوكيل مثلًا) في ملف واحد.") +
         toolCard("qr", "#15445a", "رمز QR في ملفات PDF", "رمز صغير أعلى كل صفحة في ملفات PDF للسجلات، يفتح السجل نفسه على الموقع عند مسحه بالجوال.", '<span class="srx-sw">' + (qrOn ? "● مفعّل — اضغط للإيقاف" : "○ متوقف — اضغط للتفعيل") + "</span>") +
         (Rec ? toolCard("voice", "#c1873a", "الكتابة بالصوت", "زر ميكروفون يظهر عند الكتابة في أي خانة، فيكتب ما تقوله بالعربية.", '<span class="srx-sw">' + (vOn ? "● مفعّل — اضغط للإيقاف" : "○ متوقف — اضغط للتفعيل") + "</span>") : "") + "</div></section>");
+    }
+    var tabs = document.querySelector(".panel-page .tabs2");
+    if (tabs && /^#attendance$/.test(location.hash) && !document.getElementById("srxScanBtn")) {
+      tabs.insertAdjacentHTML("beforebegin", '<div class="row-actions" style="margin-bottom:10px"><button type="button" class="btn primary" id="srxScanBtn">📷 مسح بطاقات المتأخرين</button><button type="button" class="btn" data-srx="cards">🪪 طباعة بطاقات الطلاب</button></div>');
     }
     var acts = document.querySelector(".panel-page .row-actions");
     if (acts && /^#visitfile$/.test(location.hash) && !acts.querySelector("#srxPres")) {
@@ -420,7 +611,8 @@
     if (c) {
       e.preventDefault();
       var id = c.getAttribute("data-srx");
-      if (id === "tree") openTree();
+      if (id === "cards") openCards();
+      else if (id === "tree") openTree();
       else if (id === "merge") openMerge();
       else if (id === "qr" || id === "voice") {
         var on = opt(id, "1") === "1"; setOpt(id, on ? "0" : "1");
@@ -431,6 +623,7 @@
       return;
     }
     if (e.target.closest("#srxPres")) openPresentation();
+    if (e.target.closest("#srxScanBtn")) openScanner();
   });
   new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
   addEventListener("hashchange", function () { setTimeout(inject, 50); });

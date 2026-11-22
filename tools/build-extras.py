@@ -43,6 +43,16 @@ if new_app != app_name:
 # --- 2) Bundle extras ---
 qr = open(P("src", "qrcode.min.js"), encoding="utf-8").read()
 ex = open(P("src", "extras.js"), encoding="utf-8").read()
+
+# jsQR (Apache-2.0) is only loaded by the scanner on browsers without BarcodeDetector (iPhone).
+jsqr = "/* jsQR 1.4.0 — Cosmo Wolfe — Apache License 2.0 */\n" + open(P("src", "jsQR.js"), encoding="utf-8").read()
+jsqr_name = "jsqr." + h10(jsqr) + ".js"
+for f in os.listdir(root):
+    if re.fullmatch(r"jsqr\.[0-9a-f]{10}\.js", f) and f != jsqr_name:
+        os.remove(P(f))
+open(P(jsqr_name), "w", encoding="utf-8").write(jsqr)
+assert ex.count('"__JSQR__"') == 1
+ex = ex.replace('"__JSQR__"', '"' + jsqr_name + '"')
 bundle = ("/* qrcode-generator 1.4.4 — Kazuhiko Arase — MIT License */\n" + qr +
           "\n/* السجلات المدرسية — extras */\n" + ex)
 ex_name = "extras." + h10(bundle) + ".js"
@@ -62,5 +72,6 @@ open(P("index.html"), "w", encoding="utf-8").write(idx)
 
 assets = json.load(open(P("assets.json")))
 assets["app"], assets["extras"] = new_app, ex_name
+assets["more"] = [jsqr_name]          # fetched in the background for offline use
 json.dump(assets, open(P("assets.json"), "w"), indent=0)
 print("app:", new_app, "| extras:", ex_name, f"({len(bundle.encode())//1024} KB)")
