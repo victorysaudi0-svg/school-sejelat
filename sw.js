@@ -14,8 +14,8 @@ self.addEventListener('activate',e=>{e.waitUntil(
   .then(()=>self.clients.claim())
   .then(()=>assets()).then(a=>caches.open(C).then(c=>
     /* drop superseded app/extras bundles, then fill in any missing images */
-    c.keys().then(ks=>Promise.all(ks.filter(k=>{const n=new URL(k.url).pathname.split('/').pop();return /^(app|extras)\.[0-9a-f]{10}\.js$/.test(n)&&n!==a.app&&n!==a.extras}).map(k=>c.delete(k))))
-    .then(()=>Promise.all(a.img.map(p=>c.match(p).then(m=>m||c.add(p).catch(()=>{})))))))
+    c.keys().then(ks=>Promise.all(ks.filter(k=>{const n=new URL(k.url).pathname.split('/').pop();return /^(app|extras|jsqr)\.[0-9a-f]{10}\.js$/.test(n)&&n!==a.app&&n!==a.extras&&(a.more||[]).indexOf(n)<0}).map(k=>c.delete(k))))
+    .then(()=>Promise.all(a.img.concat(a.more||[]).map(p=>c.match(p).then(m=>m||c.add(p).catch(()=>{})))))))
   .catch(()=>{}));});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
