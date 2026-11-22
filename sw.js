@@ -1,8 +1,19 @@
-/* السجلات المدرسية — offline support. Pages load from the network first (so uploads show up), and from the cache when offline. */
-const C='sr-app-v1';
+/* السجلات المدرسية — offline support.
+   Pages load from the network first (so uploads show up), and from the cache when offline.
+   app.<hash>.js and img/<hash>.jpg never change once published, so they are served from the cache.
+   assets.json lists them; after activation all images are fetched in the background for offline use. */
+const C='sr-app-v2';
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+const assets=()=>fetch('./assets.json',{cache:'no-store'}).then(r=>r.json());
+self.addEventListener('install',e=>{e.waitUntil(
+  assets().then(a=>caches.open(C).then(c=>c.addAll(CORE.concat('./'+a.app))))
+  .catch(()=>caches.open(C).then(c=>c.addAll(CORE)))
+  .then(()=>self.skipWaiting()));});
+self.addEventListener('activate',e=>{e.waitUntil(
+  caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
+  .then(()=>self.clients.claim())
+  .then(()=>assets()).then(a=>caches.open(C).then(c=>Promise.all(a.img.map(p=>c.match(p).then(m=>m||c.add(p).catch(()=>{}))))))
+  .catch(()=>{}));});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
@@ -11,5 +22,6 @@ self.addEventListener('fetch',e=>{
     e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put('./index.html',cp));return res;}).catch(()=>caches.match('./index.html').then(m=>m||caches.match('./'))));
     return;
   }
+  if(u.origin===location.origin&&u.pathname.endsWith('/assets.json'))return;
   e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp));}return res;})));
 });
