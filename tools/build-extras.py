@@ -53,6 +53,21 @@ for f in os.listdir(root):
 open(P(jsqr_name), "w", encoding="utf-8").write(jsqr)
 assert ex.count('"__JSQR__"') == 1
 ex = ex.replace('"__JSQR__"', '"' + jsqr_name + '"')
+
+# Icon font (tools/build-icons.py) — hashed file name + the code points it covers.
+font = open(P("src", "sr-icons.woff"), "rb").read()
+font_name = "sr-icons." + hashlib.sha1(font).hexdigest()[:10] + ".woff"
+for f in os.listdir(root):
+    if re.fullmatch(r"sr-icons\.[0-9a-f]{10}\.woff", f) and f != font_name:
+        os.remove(P(f))
+open(P(font_name), "wb").write(font)
+ranges = json.load(open(P("src", "icon-ranges.json")))
+singles = sorted({ord(c) for e in json.load(open(P("src", "icon-map.json"), encoding="utf-8"))
+                  for c in e if len([x for x in e if x not in "️"]) == 1 and c != "️"})
+for ph, val in (("__ICONFONT__", font_name), ("__ICONRANGE__", ",".join(ranges)),
+                ("__ICONCHARS__", "".join("\\\\u{%X}" % c for c in singles))):
+    assert ex.count('"%s"' % ph) == 1, ph
+    ex = ex.replace('"%s"' % ph, '"' + val + '"')
 bundle = ("/* qrcode-generator 1.4.4 — Kazuhiko Arase — MIT License */\n" + qr +
           "\n/* السجلات المدرسية — extras */\n" + ex)
 ex_name = "extras." + h10(bundle) + ".js"
@@ -72,6 +87,6 @@ open(P("index.html"), "w", encoding="utf-8").write(idx)
 
 assets = json.load(open(P("assets.json")))
 assets["app"], assets["extras"] = new_app, ex_name
-assets["more"] = [jsqr_name]          # fetched in the background for offline use
+assets["more"] = [jsqr_name, font_name]   # fetched in the background for offline use
 json.dump(assets, open(P("assets.json"), "w"), indent=0)
 print("app:", new_app, "| extras:", ex_name, f"({len(bundle.encode())//1024} KB)")
