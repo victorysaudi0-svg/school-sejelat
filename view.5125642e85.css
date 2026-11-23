@@ -1,0 +1,15 @@
+/* Read-only viewer for shared records (view.html) */
+body.srv{margin:0;background:var(--desk,#eef1ef);color:var(--ink,#16302f);font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
+.srv-bar{position:sticky;top:0;z-index:5;background:#0e5c55;color:#fff;box-shadow:0 4px 14px #0002}
+.srv-in{max-width:900px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.srv-in b{display:block;font-size:17px}.srv-in small{display:block;opacity:.85;font-size:13px;margin-top:2px}
+.srv-bar .btn{background:#ffffff1f;color:#fff;border:1px solid #ffffff40;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;flex:none}
+.srv-note{margin:0;padding:6px 16px;background:#f2b53a;color:#14211f;font-size:13px;font-weight:700;text-align:center}
+.srv-reader{display:grid;gap:16px;max-width:900px;margin:16px auto;padding:0 12px;grid-template-columns:minmax(0,1fr)}
+.srv-reader .paper{min-width:0}
+.srv-reader .doc{overflow-x:auto}
+.srv-reader .doc table{max-width:100%}
+.srv-msg{background:#fff;border-radius:14px;padding:18px;text-align:center;font-weight:700}
+.srv-msg.bad{color:#a23a2e}
+.srv-pgno{font-size:12px;color:#7a8f8a;text-align:center;margin:10px 0 0}
+@media print{.srv-bar{display:none}.srv-reader{margin:0;padding:0;gap:0}.srv-reader .paper{break-after:page;box-shadow:none;border:0}}

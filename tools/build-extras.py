@@ -85,8 +85,27 @@ else:
     idx = idx[:m.end()] + "\n" + new_tag + idx[m.end():]
 open(P("index.html"), "w", encoding="utf-8").write(idx)
 
+# --- 3) Read-only viewer for shared links: view.html + hashed css/js ---
+def hashed(prefix, ext, content):
+    name = "%s.%s.%s" % (prefix, h10(content), ext)
+    for f in os.listdir(root):
+        if re.fullmatch(r"%s\.[0-9a-f]{10}\.%s" % (re.escape(prefix), ext), f) and f != name:
+            os.remove(P(f))
+    open(P(name), "w", encoding="utf-8").write(content)
+    return name
+head = idx[:idx.index('<script type="application/json" id="data">')]
+site_css = max(re.findall(r"<style>(.*?)</style>", head, re.S), key=len)   # the site's main stylesheet
+site_css_name = hashed("site", "css", site_css)
+view_css_name = hashed("view", "css", open(P("src", "view.css"), encoding="utf-8").read())
+view_js_name = hashed("view", "js", open(P("src", "view.js"), encoding="utf-8").read())
+vh = open(P("src", "view.html"), encoding="utf-8").read()
+for ph, val in (("__SITECSS__", site_css_name), ("__VIEWCSS__", view_css_name), ("__VIEWJS__", view_js_name)):
+    assert vh.count(ph) == 1, ph
+    vh = vh.replace(ph, val)
+open(P("view.html"), "w", encoding="utf-8").write(vh)
+
 assets = json.load(open(P("assets.json")))
 assets["app"], assets["extras"] = new_app, ex_name
-assets["more"] = [jsqr_name, font_name]   # fetched in the background for offline use
+assets["more"] = [jsqr_name, font_name, "view.html", site_css_name, view_css_name, view_js_name]   # fetched in the background for offline use
 json.dump(assets, open(P("assets.json"), "w"), indent=0)
 print("app:", new_app, "| extras:", ex_name, f"({len(bundle.encode())//1024} KB)")
