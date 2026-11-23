@@ -14,7 +14,7 @@ self.addEventListener('activate',e=>{e.waitUntil(
   .then(()=>self.clients.claim())
   .then(()=>assets()).then(a=>caches.open(C).then(c=>
     /* drop superseded app/extras bundles, then fill in any missing images */
-    c.keys().then(ks=>Promise.all(ks.filter(k=>{const n=new URL(k.url).pathname.split('/').pop();return /^((app|extras|jsqr)\.[0-9a-f]{10}\.js|sr-icons\.[0-9a-f]{10}\.woff)$/.test(n)&&n!==a.app&&n!==a.extras&&(a.more||[]).indexOf(n)<0}).map(k=>c.delete(k))))
+    c.keys().then(ks=>Promise.all(ks.filter(k=>{const n=new URL(k.url).pathname.split('/').pop();return /^((app|extras|jsqr|view)\.[0-9a-f]{10}\.js|(site|view)\.[0-9a-f]{10}\.css|sr-icons\.[0-9a-f]{10}\.woff)$/.test(n)&&n!==a.app&&n!==a.extras&&(a.more||[]).indexOf(n)<0}).map(k=>c.delete(k))))
     .then(()=>Promise.all(a.img.concat(a.more||[]).map(p=>c.match(p).then(m=>m||c.add(p).catch(()=>{})))))))
   .catch(()=>{}));});
 self.addEventListener('fetch',e=>{
@@ -22,7 +22,11 @@ self.addEventListener('fetch',e=>{
   const u=new URL(r.url);
   if(/goatcounter\.com$|zgo\.at$/.test(u.hostname))return;
   if(r.mode==='navigate'){
-    e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put('./index.html',cp));return res;}).catch(()=>caches.match('./index.html').then(m=>m||caches.match('./'))));
+    /* cache each page under its own name (the home page as index.html, the share viewer as view.html) */
+    const page=u.pathname.split('/').pop();
+    const key=(!page||page==='index.html')?'./index.html':'./'+page;
+    e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(key,cp));}return res;})
+      .catch(()=>caches.match(key).then(m=>m||caches.match('./index.html')).then(m=>m||caches.match('./'))));
     return;
   }
   if(u.origin===location.origin&&u.pathname.endsWith('/assets.json'))return;
