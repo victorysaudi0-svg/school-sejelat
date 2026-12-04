@@ -14,6 +14,39 @@
   var pct = function (d, t) { return t ? Math.round(d / t * 100) : 0; };
   var short = function (s) { return String(s || "").replace(/^معيار\s+/, ""); };
 
+  /* ---------- 0) Unified line icons instead of emoji ----------
+     sr-icons.woff (tools/build-icons.py) draws the site's emoji as Phosphor line icons. It is added
+     as extra faces of the site's own font families, limited to the emoji code points, so every
+     place that uses those fonts picks the icons up without any change to text or code.
+     font-variant-emoji:text asks the browser not to force colour emoji; VS16 (U+FE0F), which
+     still forces colour, is removed from displayed text after mapped emoji. */
+  var ICON_FONT = "__ICONFONT__", ICON_RANGE = "__ICONRANGE__", ICON_CHARS = "__ICONCHARS__";
+  if (opt("icons", "1") === "1" && ICON_FONT.indexOf("__") !== 0) {
+    var fontCss = document.createElement("style");
+    fontCss.id = "srxIcons";
+    fontCss.textContent = ["IBM Plex Sans Arabic", "MoeFont"].map(function (fam) {
+      return '@font-face{font-family:"' + fam + '";src:url(' + ICON_FONT + ') format("woff");font-weight:100 900;font-style:normal;font-display:block;unicode-range:' + ICON_RANGE + "}";
+    }).join("\n") + "\nhtml{font-variant-emoji:text}";
+    document.head.appendChild(fontCss);
+    var vsRe = new RegExp("([" + ICON_CHARS + "])\\uFE0F", "gu");
+    var skip = function (n) { var p = n.parentElement; return !p || p.closest("textarea,input,[contenteditable],script,style"); };
+    var fixText = function (n) { if (n.nodeValue.indexOf("️") >= 0 && !skip(n)) { var v = n.nodeValue.replace(vsRe, "$1"); if (v !== n.nodeValue) n.nodeValue = v; } };
+    var fixTree = function (root) {
+      if (root.nodeType === 3) return fixText(root);
+      if (root.nodeType !== 1) return;
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t;
+      while ((t = w.nextNode())) fixText(t);
+    };
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === "characterData") fixText(m.target);
+        else m.addedNodes.forEach(fixTree);
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    if (document.body) fixTree(document.body);
+    document.title = document.title.replace(vsRe, "$1");
+  }
+
   /* ---------- data ---------- */
   function stats() {
     var GA = SR("GA") || [], st = SR("st") || [], doneOf = SR("_t") || function () { return 0; };
@@ -580,6 +613,320 @@
     ".srx-late li span{opacity:.75;font-size:14px}.srx-late button{border:0;background:none;color:#a23a2e;font-size:16px;cursor:pointer;padding:2px 6px}"
   ].join("\n");
 
+  /* ---------- 7) Read-only share links ----------
+     The page(s) are rendered the way the PDF export renders them, compressed into the link itself
+     (view.html#d=…), so nothing is uploaded anywhere. view.html sanitises what it shows. */
+  function currentRecord() {
+    var m = /^#r-(.+)$/.exec(location.hash || ""); if (!m) return null;
+    var rn = SR("rn") || {}, id = m[1], n = 0, mm = /^(.*)-(\d+)$/.exec(id);
+    if (!rn[id] && mm && rn[mm[1]]) { id = mm[1]; n = +mm[2] - 1; }
+    var rec = rn[id]; if (!rec) return null;
+    return { rec: rec, page: Math.max(0, Math.min(rec.pages.length - 1, n)) };
+  }
+  var b64url = function (buf) {
+    var u = new Uint8Array(buf), s = "";
+    for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+  var stripImgs = function (html) {      // keep only the site's own images; uploads/logos stay private and the link short
+    return String(html || "").replace(/<img\b[^>]*>/gi, function (t) {
+      var s = (t.match(/\bsrc="([^"]*)"/i) || [])[1] || "";
+      return /\/img\/[0-9a-f]{12}\.jpg$/.test(s) ? t : "";
+    });
+  };
+  function buildLink(cur, whole) {
+    var To = SR("To"), Bl = SR("Bl"), Ko = SR("Ko"), Ls = SR("Ls"), S = (SR("B") || {}).settings || {};
+    var pages = To(whole ? Ko(cur.rec) : Bl(cur.rec, cur.page));
+    var X = SR("X"), O = SR("O"), at = ""; try { at = O(X()); } catch (e) {}
+    var payload = {
+      v: 1, s: S.school || "", at: at,
+      t: cur.rec.title + (whole ? "" : " — " + (pages[0] && pages[0].title || "")),
+      h: stripImgs(Ls()),
+      p: pages.map(function (p) { return { t: p.title || "", h: stripImgs(p.html) }; })
+    };
+    var stream = new Blob([JSON.stringify(payload)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return new Response(stream).arrayBuffer().then(function (buf) {
+      return { url: new URL("view.html", location.href).href.split("#")[0].split("?")[0] + "#d=" + b64url(buf), pages: pages.length };
+    });
+  }
+  function openShare() {
+    var cur = currentRecord(); if (!cur) return;
+    if (!window.CompressionStream) { toast("متصفحك لا يدعم إنشاء روابط المشاركة؛ حدّثه أو استخدم متصفحًا آخر."); return; }
+    var n = cur.rec.pages.length;
+    var m = modal('<h2>🔗 مشاركة للاطلاع</h2><p class="srx-sub">رابط يفتح السجل للقراءة فقط على أي جوال، دون حساب. المحتوى داخل الرابط نفسه ولا يُرفع إلى أي خادم؛ لذلك <b>كل من يصله الرابط يستطيع قراءة ما فيه</b>، فأرسله لمن يحق له الاطلاع فقط. والرابط نسخة من هذه اللحظة: إن عدّلت السجل فشارك رابطًا جديدًا.</p>' +
+      '<div class="srx-row"><label class="srx-pick"><input type="radio" name="srxWhat" value="page" checked> هذه الصفحة فقط</label>' +
+      (n > 1 ? '<label class="srx-pick"><input type="radio" name="srxWhat" value="all"> السجل كاملًا (' + AR(n) + " صفحة)</label>" : "") + "</div>" +
+      '<div class="srx-sum" id="srxLinkInfo">جارٍ تجهيز الرابط…</div>' +
+      '<div class="srx-row"><button class="srx-btn pri" id="srxShareGo" disabled>مشاركة</button><button class="srx-btn" id="srxCopy" disabled>نسخ الرابط</button><button class="srx-btn" id="srxOpenV" disabled>معاينة</button><button class="srx-btn" data-close>إغلاق</button></div>');
+    var link = null, title = cur.rec.title;
+    var make = function () {
+      var whole = (m.el.querySelector("[name=srxWhat]:checked") || {}).value === "all";
+      var info = m.el.querySelector("#srxLinkInfo"); info.textContent = "جارٍ تجهيز الرابط…";
+      ["#srxShareGo", "#srxCopy", "#srxOpenV"].forEach(function (s) { m.el.querySelector(s).disabled = true; });
+      buildLink(cur, whole).then(function (r) {
+        link = r.url;
+        var len = link.length, kb = Math.round(len / 1024);
+        info.innerHTML = "✓ الرابط جاهز · " + AR(r.pages) + " صفحة · " + AR(kb || 1) + " ك.ب" +
+          (len > 60000 ? '<br><b style="color:#a23a2e">الرابط طويل جدًا وقد لا يُرسَل في واتساب؛ شارك صفحة واحدة بدل السجل كاملًا.</b>' :
+           len > 8000 ? "<br><small>رابط طويل نسبيًا؛ يعمل في واتساب، وقد لا يعمل في الرسائل النصية.</small>" : "");
+        ["#srxShareGo", "#srxCopy", "#srxOpenV"].forEach(function (s) { m.el.querySelector(s).disabled = false; });
+      }).catch(function () { info.textContent = "تعذّر تجهيز الرابط."; });
+    };
+    m.el.querySelectorAll("[name=srxWhat]").forEach(function (r) { r.onchange = make; });
+    m.el.querySelector("#srxCopy").onclick = function () {
+      if (!link) return;
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { toast("✓ نُسخ الرابط"); }, function () { window.prompt("انسخ الرابط:", link); });
+    };
+    m.el.querySelector("#srxOpenV").onclick = function () { if (link) window.open(link, "_blank", "noopener"); };
+    m.el.querySelector("#srxShareGo").onclick = function () {
+      if (!link) return;
+      var text = "📄 " + title + " — للاطلاع";
+      if (navigator.share) navigator.share({ title: title, text: text, url: link }).catch(function () {});
+      else window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + link), "_blank", "noopener");
+    };
+    make();
+  }
+  css.textContent += "\n.srx-pick{display:inline-flex;align-items:center;gap:6px;font-weight:700;border:1px solid var(--rule,#d5ddd9);border-radius:10px;padding:8px 12px;cursor:pointer}";
+
+  /* ---------- 8) «صباح المدير» read aloud ----------
+     Uses the device's own Arabic text-to-speech (no service, nothing leaves the device).
+     Each card is spoken as its own utterance (long ones get cut off in some browsers) and
+     outlined while it is read. */
+  var TTS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+  var HMONTHS = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"];
+  var EMOJI = /[\p{Extended_Pictographic}⬜⬛■-◿←-⇿️‍]/gu;
+  function speakable(el) {
+    var c = el.cloneNode(true);
+    c.querySelectorAll("a,button,.btn,input,select,textarea").forEach(function (x) { x.remove(); });
+    c.querySelectorAll("li").forEach(function (li) { li.appendChild(document.createTextNode("، ")); });
+    c.querySelectorAll("h1,h2,h3,b,p,small,div,span").forEach(function (x) { x.appendChild(document.createTextNode(" ")); });
+    var t = (c.textContent || "").replace(/[‎‏]/g, "");
+    t = t.replace(/([٠-٩0-9]{1,2})\/([٠-٩0-9]{1,2})\/([٠-٩0-9]{4})\s*هـ/g, function (_, d, mo, y) {
+      var n = +String(mo).replace(/[٠-٩]/g, function (x) { return "٠١٢٣٤٥٦٧٨٩".indexOf(x); });
+      return d + " " + (HMONTHS[n - 1] || mo) + " " + y + " هجرية";
+    });
+    t = t.replace(/(^|[^٠-٩0-9/])([١-٩1-9])\/([١-٩1-9])(?![٠-٩0-9/])/g, "$1صف $2 شعبة $3")   // ١/٣ → صف ١ شعبة ٣
+      .replace(/[·•—–]/g, "، ").replace(/…/g, "");
+    return t.replace(EMOJI, " ").replace(/\s+/g, " ").replace(/\s+([.،:])/g, "$1")
+      .replace(/([.،:])(\s*[.،])+/g, "$1").replace(/[\s.،]+$/, "").trim();
+  }
+  function arVoice() {
+    var vs = TTS.getVoices().filter(function (v) { return /^ar/i.test(v.lang); });
+    return vs.filter(function (v) { return /SA/i.test(v.lang); })[0] || vs[0] || null;
+  }
+  var speaking = null;
+  function stopSpeaking() {
+    if (!speaking) return;
+    speaking = null; try { TTS.cancel(); } catch (e) {}
+    document.querySelectorAll(".srx-speaking").forEach(function (x) { x.classList.remove("srx-speaking"); });
+    var b = document.getElementById("srxListen"); if (b) b.textContent = "🔊 استمع إلى ملخص اليوم";
+  }
+  function speakMorning() {
+    if (speaking) { stopSpeaking(); return; }
+    var pp = document.querySelector(".panel-page"); if (!pp) return;
+    var parts = [], head = pp.querySelector("header");
+    if (head) { var h = head.cloneNode(true); h.querySelectorAll(".backlink").forEach(function (x) { x.remove(); }); parts.push({ el: null, text: speakable(h) }); }
+    pp.querySelectorAll("section.mbox, section.card").forEach(function (s) { var t = speakable(s); if (t) parts.push({ el: s, text: t + "." }); });
+    if (!parts.length) return;
+    var voice = arVoice();
+    if (!voice && TTS.getVoices().length) toast("لا يوجد صوت عربي في جهازك؛ أضفه من إعدادات الجهاز (القراءة الصوتية) ليُقرأ الملخص بالعربية.");
+    var token = speaking = {};
+    var btn = document.getElementById("srxListen"); if (btn) btn.textContent = "⏹ إيقاف القراءة";
+    var i = 0;
+    var next = function () {
+      if (speaking !== token) return;
+      document.querySelectorAll(".srx-speaking").forEach(function (x) { x.classList.remove("srx-speaking"); });
+      if (i >= parts.length) { stopSpeaking(); return; }
+      var p = parts[i++], u = new SpeechSynthesisUtterance(p.text);
+      u.lang = voice ? voice.lang : "ar-SA"; if (voice) u.voice = voice; u.rate = 0.95;
+      if (p.el) { p.el.classList.add("srx-speaking"); p.el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      u.onend = next; u.onerror = function (e) { if (e.error !== "interrupted" && e.error !== "canceled") next(); };
+      TTS.speak(u);
+    };
+    try { TTS.cancel(); } catch (e) {}
+    next();
+  }
+  if (TTS) {
+    TTS.getVoices(); if ("onvoiceschanged" in TTS) TTS.addEventListener("voiceschanged", function () {});
+    addEventListener("hashchange", stopSpeaking);
+    addEventListener("pagehide", stopSpeaking);
+  }
+  css.textContent += "\n.srx-speaking{outline:3px solid #f2b53a;outline-offset:3px;transition:outline-color .2s}" +
+    "\n.srx-speakers{margin-top:10px}";
+
+  /* ---------- 9) Calm, official pass (design critique 2026-12-04) ---------- */
+
+  /* 9a) Arabic number–noun agreement in UI text: «٥٦ سجلات» → «٥٦ سجلًا», «٢ صفحة» → «صفحتان»,
+     «١ مهمة» → «مهمة واحدة». Only plain text nodes in the interface; record pages, PDFs and
+     fields are left alone. [singular, plural (3–10), dual, accusative (11–99), feminine] */
+  var NOUNS = [
+    ["سجل", "سجلات", "سجلان", "سجلًا"], ["صفحة", "صفحات", "صفحتان", "صفحةً", 1], ["طالب", "طلاب", "طالبان", "طالبًا"],
+    ["لجنة", "لجان", "لجنتان", "لجنةً", 1], ["خطة", "خطط", "خطتان", "خطةً", 1], ["مهمة", "مهام", "مهمتان", "مهمةً", 1],
+    ["تكليف", "تكليفات", "تكليفان", "تكليفًا"], ["ملاحظة", "ملاحظات", "ملاحظتان", "ملاحظةً", 1], ["معلم", "معلمين", "معلمان", "معلمًا"],
+    ["أداة", "أدوات", "أداتان", "أداةً", 1], ["فصل", "فصول", "فصلان", "فصلًا"], ["حصة", "حصص", "حصتان", "حصةً", 1],
+    ["شاهد", "شواهد", "شاهدان", "شاهدًا"], ["عضو", "أعضاء", "عضوان", "عضوًا"], ["نموذج", "نماذج", "نموذجان", "نموذجًا"],
+    ["يوم", "أيام", "يومان", "يومًا"], ["اجتماع", "اجتماعات", "اجتماعان", "اجتماعًا"], ["برنامج", "برامج", "برنامجان", "برنامجًا"],
+    ["زيارة", "زيارات", "زيارتان", "زيارةً", 1], ["رسالة", "رسائل", "رسالتان", "رسالةً", 1], ["درس", "دروس", "درسان", "درسًا"],
+    ["منسوب", "منسوبين", "منسوبان", "منسوبًا"]
+  ];
+  var nounOf = {}, formList = [];
+  NOUNS.forEach(function (n) {
+    [n[0], n[1], n[2], n[3], n[3].replace(/[ً-ْ]/g, "")].forEach(function (f) { if (!nounOf[f]) { nounOf[f] = n; formList.push(f); } });
+  });
+  formList.sort(function (a, b) { return b.length - a.length; });
+  var countRe = new RegExp("(^|[^0-9٠-٩٫.,/:+])([0-9٠-٩]+)\\s+(" + formList.join("|") + ")(?=$|[\\s.،,:؛!؟)»«\\-—])", "g");
+  var toInt = function (s) { return +String(s).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }); };
+  function agree(text) {
+    if (!/[0-9٠-٩]\s+[ء-ي]/.test(text)) return text;
+    return text.replace(countRe, function (all, pre, num, word) {
+      var n = toInt(num), w = nounOf[word], h = n % 100;
+      if (!w || n === 0) return all;
+      if (n === 1) return pre + w[0] + (w[4] ? " واحدة" : " واحد");
+      if (n === 2) return pre + w[2];
+      if (h >= 3 && h <= 10) return pre + num + " " + w[1];
+      if (h >= 11) return pre + num + " " + w[3];
+      return pre + num + " " + w[0];
+    });
+  }
+  var agreeSkip = function (n) { var p = n.parentElement; return !p || p.closest("textarea,input,select,[contenteditable],script,style,.doc,.paper,.pdfhost,.srv"); };
+  var agreeNode = function (n) { if (agreeSkip(n)) return; var v = agree(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; };
+  /* Stat tiles keep the number and its noun in separate elements: «<b>٥٦</b><span>سجل</span>». */
+  var agreePair = function (numEl) {
+    var lab = numEl.nextElementSibling, raw = numEl.textContent.trim();
+    if (!lab || lab.children.length || !/^[0-9٠-٩]+$/.test(raw) || numEl.closest(".doc,.paper,.pdfhost,.srv")) return;
+    var word = lab.textContent.trim(), w = nounOf[word], n = toInt(raw);
+    if (!w || n === 0) return;
+    var h = n % 100, want = n <= 2 ? w[0] : (h >= 3 && h <= 10) ? w[1] : h >= 11 ? w[3] : w[0];
+    if (word !== want) lab.textContent = lab.textContent.replace(word, want);
+  };
+  var agreeTree = function (root) {
+    if (root.nodeType === 3) { agreeNode(root); if (root.parentElement && root.parentElement.matches(".num")) agreePair(root.parentElement); return; }
+    if (root.nodeType !== 1) return;
+    if (root.matches(".num")) agreePair(root);
+    root.querySelectorAll(".num").forEach(agreePair);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t;
+    while ((t = w.nextNode())) agreeNode(t);
+  };
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) { if (m.type === "characterData") agreeTree(m.target); else m.addedNodes.forEach(agreeTree); });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  if (document.body) agreeTree(document.body);
+
+  /* 9b) Attendance: every tick is saved at once (leaving the page used to drop unsaved ticks),
+     absent/late are exclusive, the whole cell is the tap target, and «لا غياب» clears a class. */
+  var attQueue = Promise.resolve(), attRefresh = null;
+  function attSave() {
+    var body = document.getElementById("attBody"); if (!body) return attQueue;
+    var Q = SR("Q"), X = SR("X"), I = SR("I"), W = SR("W"); if (!Q || !I || !W) return attQueue;
+    var day = Q("attdate", X()), key = "att_" + day.slice(0, 7).replace("-", "_");
+    var ids = {}, abs = [], late = [];
+    body.querySelectorAll("[data-abs]").forEach(function (c) { ids[c.dataset.abs] = 1; if (c.checked) abs.push(c.dataset.abs); });
+    body.querySelectorAll("[data-late]").forEach(function (c) { ids[c.dataset.late] = 1; if (c.checked) late.push(c.dataset.late); });
+    var st = document.getElementById("aStat"); if (st) st.textContent = "جارٍ الحفظ…";
+    attQueue = attQueue.then(function () {
+      var rec = JSON.parse(JSON.stringify(I(key, { days: {} }) || { days: {} })); rec.days = rec.days || {};
+      var old = rec.days[day] || { abs: [], late: [] };
+      rec.days[day] = {
+        abs: (old.abs || []).filter(function (x) { return !ids[x]; }).concat(abs),
+        late: (old.late || []).filter(function (x) { return !ids[x]; }).concat(late)
+      };
+      return Promise.resolve(W(key, rec)).then(function () {
+        try { SR("J=false"); } catch (e) {}
+        var s = document.getElementById("aStat"); if (s) { var d = new Date(); s.textContent = "✓ حُفظ تلقائيًا " + AR(("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2)); }
+        clearTimeout(attRefresh);                   // refresh totals and the parents' message list once ticking stops
+        attRefresh = setTimeout(function () {
+          var Cs = SR("Cs"); if (!/^#attendance/.test(location.hash) || typeof Cs !== "function" || document.activeElement && document.activeElement.closest && document.activeElement.closest("#attBody select")) return;
+          var y = scrollY; Cs(); scrollTo(0, y);
+        }, 2500);
+      });
+    }).catch(function () { var s = document.getElementById("aStat"); if (s) s.textContent = "⚠️ تعذّر الحفظ — اضغط «حفظ»"; });
+    return attQueue;
+  }
+  document.addEventListener("change", function (e) {
+    var cb = e.target.closest && e.target.closest("#attBody [data-abs], #attBody [data-late]"); if (!cb) return;
+    if (cb.checked) { var other = cb.closest("tr").querySelector(cb.hasAttribute("data-abs") ? "[data-late]" : "[data-abs]"); if (other) other.checked = false; }
+    attSave();
+  });
+  document.addEventListener("click", function (e) {
+    var td = e.target.closest && e.target.closest("#attBody td");
+    if (td && e.target === td) { var cb = td.querySelector(":scope > input[type=checkbox]"); if (cb) cb.click(); }
+    if (e.target.closest && e.target.closest("#srxAllHere")) {
+      var body = document.getElementById("attBody"), on = body.querySelectorAll("[data-abs]:checked, [data-late]:checked");
+      if (on.length && !window.confirm("سيُلغى تحديد " + AR(on.length) + " من الغياب والتأخر في هذا الفصل. متابعة؟")) return;
+      on.forEach(function (c) { c.checked = false; });
+      attSave().then(function () { toast("✓ سُجّل: لا غياب في هذا الفصل"); });
+    }
+  });
+  function attDecorate() {
+    var body = document.getElementById("attBody"); if (!body) return;
+    body.querySelectorAll("tbody tr").forEach(function (tr) {       // idempotent: the app re-renders the table after saves
+      var a = tr.querySelector("[data-abs]"); if (!a || /:/.test(a.getAttribute("aria-label") || "")) return;
+      var nm = ((tr.querySelector(".snm") || {}).textContent || "").trim(); if (!nm) return;
+      var l = tr.querySelector("[data-late]");
+      a.setAttribute("aria-label", "غائب: " + nm); if (l) l.setAttribute("aria-label", "متأخر: " + nm);
+    });
+    var save = document.getElementById("aSave");
+    if (save && !document.getElementById("srxAllHere") && body.querySelector("[data-abs]")) {
+      save.insertAdjacentHTML("beforebegin", '<button class="btn" type="button" id="srxAllHere">✓ لا غياب في هذا الفصل</button>');
+      var st = document.getElementById("aStat"); if (st && !st.textContent) st.textContent = "يُحفظ كل تحديد تلقائيًا";
+    }
+  }
+
+  /* 9c) Home for returning users: the product pitch steps aside, extras fold away. */
+  function homeCalm() {
+    var home = !location.hash || location.hash === "#";
+    var Q = SR("Q"), S = (SR("B") || {}).settings || {};
+    var known = !!((Q && Q("hubrole", "")) || (S.school && !/^اسم المدرسة$/.test(S.school)));
+    document.body.classList.toggle("srx-ret", home && known);
+    var fun = home && document.querySelector(".funbar");
+    if (fun && !fun.closest(".srx-more")) {
+      var d = document.createElement("details"); d.className = "srx-more";
+      d.innerHTML = "<summary>العدّاد التنازلي وأوسمة المدرسة</summary>";
+      fun.parentNode.insertBefore(d, fun); d.appendChild(fun);
+    }
+  }
+
+  /* 9d) «صباح المدير» greets the person using the site, not always the principal. */
+  function morningGreet() {
+    if (!/^#morning$/.test(location.hash)) return;
+    var h1 = document.querySelector(".panel-page > header h1"); if (!h1 || h1.dataset.srxgreet) return;
+    var Q = SR("Q"), role = Q ? Q("hubrole", "") : "", me = Q ? String(Q("perfme", "") || "") : "";
+    h1.dataset.srxgreet = "1";
+    if (!role || /^(principal|deputy|all)$/.test(role) || !me) return;
+    h1.textContent = h1.textContent.replace(/(أ\.\s*)\S+/, "$1" + me.split(" ")[0]);
+    document.title = "صباح المدرسة";
+  }
+
+  /* 9e) Lesson prep: say which fields a "prepared" lesson still lacks. */
+  var PREP_NEED = ["الواجب", "الوسائل", "الأنشطة"];
+  function prepHints() {
+    if (!/^#weekprep/.test(location.hash)) return;
+    document.querySelectorAll('.panel-page input[aria-label="عنوان الدرس"], .panel-page textarea[aria-label="عنوان الدرس"]').forEach(function (t) {
+      var box = t.parentElement;
+      while (box && box !== document.body && !box.querySelector('[aria-label="الواجب"]')) box = box.parentElement;
+      if (!box || box === document.body || box.querySelectorAll('[aria-label="عنوان الدرس"]').length > 1) return;
+      if (!t.value.trim()) { var o = box.querySelector(":scope > .srx-missing"); if (o) o.remove(); return; }
+      var miss = PREP_NEED.filter(function (lb) { var f = box.querySelector('[aria-label="' + lb + '"]'); return f && !f.value.trim(); });
+      var p = box.querySelector(":scope > .srx-missing");
+      if (!miss.length) { if (p) p.remove(); return; }
+      if (!p) { p = document.createElement("p"); p.className = "srx-missing"; box.appendChild(p); }
+      var txt = "ناقص: " + miss.join("، ");
+      if (p.textContent !== txt) p.textContent = txt;
+    });
+  }
+  var prepTimer = null;
+  document.addEventListener("input", function (e) { if (/^#weekprep/.test(location.hash) && e.target.closest && e.target.closest(".panel-page")) { clearTimeout(prepTimer); prepTimer = setTimeout(prepHints, 300); } });
+
+  css.textContent += [
+    ".srx-more{margin:8px 0}",
+    ".srx-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 16px;border:1px solid var(--rule,#d5ddd9);border-radius:12px;background:var(--sheet,#fff);font-weight:700;color:var(--ink-soft,#52645f)}",
+    ".srx-more>summary::-webkit-details-marker{display:none}",
+    ".srx-more>summary::before{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);transition:transform .2s}",
+    ".srx-more[open]>summary::before{transform:rotate(-45deg)}",
+    ".srx-more[open]>summary{margin-bottom:10px}",
+    ".srx-missing{margin:8px 0 0;padding:6px 10px;border-radius:8px;background:var(--warn-bg,#fff2d9);color:var(--warn,#9a5b00);font-size:13px;font-weight:700}"
+  ].join("\n");
+
   /* ---------- injection into the app's pages ---------- */
   var ICON = { tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
   function toolCard(id, color, title, desc, extra) {
@@ -587,6 +934,8 @@
       '</span><span class="tx"><b>' + title + "</b><span>" + desc + "</span>" + (extra || "") + "</span></a>";
   }
   function inject() {
+    try { attDecorate(); homeCalm(); morningGreet(); } catch (e) {}
+    if (/^#weekprep/.test(location.hash)) { clearTimeout(prepTimer); prepTimer = setTimeout(prepHints, 200); }
     var first = document.querySelector(".panel-page .tsec");
     if (first && /^#tools$/.test(location.hash) && !document.getElementById("srxTools")) {
       var qrOn = opt("qr", "1") === "1", vOn = opt("voice", "1") === "1";
@@ -600,6 +949,14 @@
     var tabs = document.querySelector(".panel-page .tabs2");
     if (tabs && /^#attendance$/.test(location.hash) && !document.getElementById("srxScanBtn")) {
       tabs.insertAdjacentHTML("beforebegin", '<div class="row-actions" style="margin-bottom:10px"><button type="button" class="btn primary" id="srxScanBtn">📷 مسح بطاقات المتأخرين</button><button type="button" class="btn" data-srx="cards">🪪 طباعة بطاقات الطلاب</button></div>');
+    }
+    var mhead = document.querySelector(".panel-page > header");
+    if (TTS && mhead && /^#morning$/.test(location.hash) && !document.getElementById("srxListen")) {
+      mhead.insertAdjacentHTML("beforeend", '<div class="row-actions srx-speakers"><button type="button" class="btn primary" id="srxListen">🔊 استمع إلى ملخص اليوم</button></div>');
+    }
+    var rtools = document.querySelector(".paper .ph .tools");
+    if (rtools && /^#r-/.test(location.hash) && !rtools.querySelector("#srxShare") && window.CompressionStream) {
+      rtools.insertAdjacentHTML("beforeend", '<button class="btn" id="srxShare" type="button">🔗 مشاركة للاطلاع</button>');
     }
     var acts = document.querySelector(".panel-page .row-actions");
     if (acts && /^#visitfile$/.test(location.hash) && !acts.querySelector("#srxPres")) {
@@ -624,8 +981,11 @@
     }
     if (e.target.closest("#srxPres")) openPresentation();
     if (e.target.closest("#srxScanBtn")) openScanner();
+    if (e.target.closest("#srxShare")) openShare();
+    if (e.target.closest("#srxListen")) speakMorning();
   });
   new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
-  addEventListener("hashchange", function () { setTimeout(inject, 50); });
+  addEventListener("hashchange", function () { setTimeout(inject, 50); setTimeout(inject, 400); setTimeout(inject, 1200); });
+  setTimeout(inject, 400); setTimeout(inject, 1500);
   inject();
 })();

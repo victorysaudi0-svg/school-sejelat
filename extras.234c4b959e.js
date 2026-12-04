@@ -17,6 +17,39 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   var pct = function (d, t) { return t ? Math.round(d / t * 100) : 0; };
   var short = function (s) { return String(s || "").replace(/^معيار\s+/, ""); };
 
+  /* ---------- 0) Unified line icons instead of emoji ----------
+     sr-icons.woff (tools/build-icons.py) draws the site's emoji as Phosphor line icons. It is added
+     as extra faces of the site's own font families, limited to the emoji code points, so every
+     place that uses those fonts picks the icons up without any change to text or code.
+     font-variant-emoji:text asks the browser not to force colour emoji; VS16 (U+FE0F), which
+     still forces colour, is removed from displayed text after mapped emoji. */
+  var ICON_FONT = "sr-icons.e4ce3a9d69.woff", ICON_RANGE = "U+200D,U+2139,U+23EE,U+23F0,U+23F1,U+23F3,U+25A6,U+2600,U+260E,U+2611,U+2696,U+2699,U+26A0,U+26A1,U+26BD,U+26FA,U+2705,U+2709,U+270B,U+270D,U+270F,U+2728,U+2753,U+2757,U+2795,U+2B07,U+2B50,U+FE0F,U+1F308,U+1F30D,U+1F319,U+1F31F,U+1F32A,U+1F331,U+1F333,U+1F337,U+1F33F,U+1F34E,U+1F34F,U+1F361,U+1F373,U+1F388,U+1F389,U+1F392,U+1F393,U+1F399,U+1F39F,U+1F3A1,U+1F3A4,U+1F3A8,U+1F3A9,U+1F3AB,U+1F3AD,U+1F3AF,U+1F3B2,U+1F3B5,U+1F3C5,U+1F3C6,U+1F3D6,U+1F3E0,U+1F3E5,U+1F3EB,U+1F3F0,U+1F411,U+1F440,U+1F441,U+1F442,U+1F44B,U+1F44D,U+1F44F,U+1F464,U+1F465,U+1F466,U+1F468,U+1F46A,U+1F476,U+1F48A,U+1F490,U+1F4A1,U+1F4A4,U+1F4A7,U+1F4AC,U+1F4AD,U+1F4BB,U+1F4BC,U+1F4BE,U+1F4C1,U+1F4C2,U+1F4C3,U+1F4C4,U+1F4C5,U+1F4C6,U+1F4C8,U+1F4C9,U+1F4CA,U+1F4CB,U+1F4CC,U+1F4CD,U+1F4CE,U+1F4CF,U+1F4D5,U+1F4D6,U+1F4D8,U+1F4DA,U+1F4DC,U+1F4DD,U+1F4DE,U+1F4E2,U+1F4E3,U+1F4E4,U+1F4E5,U+1F4E6,U+1F4E8,U+1F4EE,U+1F4F1,U+1F4F2,U+1F4F5,U+1F4F7,U+1F4F8,U+1F500,U+1F501,U+1F504,U+1F50A,U+1F50D,U+1F50E,U+1F511,U+1F512,U+1F514,U+1F516,U+1F517,U+1F522,U+1F525,U+1F52C,U+1F552,U+1F553,U+1F558,U+1F5A5,U+1F5A8,U+1F5BC,U+1F5C2,U+1F5D1,U+1F5D3,U+1F5E3,U+1F5FA,U+1F60A,U+1F634,U+1F64B,U+1F64C,U+1F64F,U+1F680,U+1F689,U+1F68C,U+1F6A6,U+1F6A8,U+1F6A9,U+1F6AA,U+1F6AB,U+1F6AD,U+1F6B6,U+1F6E0,U+1F914,U+1F91D,U+1F927,U+1F932,U+1F96A,U+1F9B7,U+1F9D1,U+1F9D2,U+1F9E0,U+1F9E9,U+1F9EA,U+1F9ED,U+1F9F0,U+1F9F9,U+1F9FE,U+1FA79,U+1FA7A,U+1FA91,U+1FAAA", ICON_CHARS = "\\u{2139}\\u{23EE}\\u{23F0}\\u{23F1}\\u{23F3}\\u{25A6}\\u{2600}\\u{260E}\\u{2611}\\u{2696}\\u{2699}\\u{26A0}\\u{26A1}\\u{26BD}\\u{26FA}\\u{2705}\\u{2709}\\u{270B}\\u{270D}\\u{270F}\\u{2728}\\u{2753}\\u{2757}\\u{2795}\\u{2B07}\\u{2B50}\\u{1F308}\\u{1F30D}\\u{1F319}\\u{1F31F}\\u{1F32A}\\u{1F331}\\u{1F333}\\u{1F337}\\u{1F33F}\\u{1F34E}\\u{1F34F}\\u{1F361}\\u{1F373}\\u{1F388}\\u{1F389}\\u{1F392}\\u{1F393}\\u{1F399}\\u{1F39F}\\u{1F3A1}\\u{1F3A4}\\u{1F3A8}\\u{1F3A9}\\u{1F3AB}\\u{1F3AD}\\u{1F3AF}\\u{1F3B2}\\u{1F3B5}\\u{1F3C5}\\u{1F3C6}\\u{1F3D6}\\u{1F3E0}\\u{1F3E5}\\u{1F3EB}\\u{1F3F0}\\u{1F411}\\u{1F440}\\u{1F441}\\u{1F442}\\u{1F44B}\\u{1F44D}\\u{1F44F}\\u{1F464}\\u{1F465}\\u{1F46A}\\u{1F476}\\u{1F48A}\\u{1F490}\\u{1F4A1}\\u{1F4A4}\\u{1F4A7}\\u{1F4AC}\\u{1F4AD}\\u{1F4BB}\\u{1F4BC}\\u{1F4BE}\\u{1F4C1}\\u{1F4C2}\\u{1F4C3}\\u{1F4C4}\\u{1F4C5}\\u{1F4C6}\\u{1F4C8}\\u{1F4C9}\\u{1F4CA}\\u{1F4CB}\\u{1F4CC}\\u{1F4CD}\\u{1F4CE}\\u{1F4CF}\\u{1F4D5}\\u{1F4D6}\\u{1F4D8}\\u{1F4DA}\\u{1F4DC}\\u{1F4DD}\\u{1F4DE}\\u{1F4E2}\\u{1F4E3}\\u{1F4E4}\\u{1F4E5}\\u{1F4E6}\\u{1F4E8}\\u{1F4EE}\\u{1F4F1}\\u{1F4F2}\\u{1F4F5}\\u{1F4F7}\\u{1F4F8}\\u{1F500}\\u{1F501}\\u{1F504}\\u{1F50A}\\u{1F50D}\\u{1F50E}\\u{1F511}\\u{1F512}\\u{1F514}\\u{1F516}\\u{1F517}\\u{1F522}\\u{1F525}\\u{1F52C}\\u{1F552}\\u{1F553}\\u{1F558}\\u{1F5A5}\\u{1F5A8}\\u{1F5BC}\\u{1F5C2}\\u{1F5D1}\\u{1F5D3}\\u{1F5E3}\\u{1F5FA}\\u{1F60A}\\u{1F634}\\u{1F64B}\\u{1F64C}\\u{1F64F}\\u{1F680}\\u{1F689}\\u{1F68C}\\u{1F6A6}\\u{1F6A8}\\u{1F6A9}\\u{1F6AA}\\u{1F6AB}\\u{1F6AD}\\u{1F6B6}\\u{1F6E0}\\u{1F914}\\u{1F91D}\\u{1F927}\\u{1F932}\\u{1F96A}\\u{1F9B7}\\u{1F9D2}\\u{1F9E0}\\u{1F9E9}\\u{1F9EA}\\u{1F9ED}\\u{1F9F0}\\u{1F9F9}\\u{1F9FE}\\u{1FA79}\\u{1FA7A}\\u{1FA91}\\u{1FAAA}";
+  if (opt("icons", "1") === "1" && ICON_FONT.indexOf("__") !== 0) {
+    var fontCss = document.createElement("style");
+    fontCss.id = "srxIcons";
+    fontCss.textContent = ["IBM Plex Sans Arabic", "MoeFont"].map(function (fam) {
+      return '@font-face{font-family:"' + fam + '";src:url(' + ICON_FONT + ') format("woff");font-weight:100 900;font-style:normal;font-display:block;unicode-range:' + ICON_RANGE + "}";
+    }).join("\n") + "\nhtml{font-variant-emoji:text}";
+    document.head.appendChild(fontCss);
+    var vsRe = new RegExp("([" + ICON_CHARS + "])\\uFE0F", "gu");
+    var skip = function (n) { var p = n.parentElement; return !p || p.closest("textarea,input,[contenteditable],script,style"); };
+    var fixText = function (n) { if (n.nodeValue.indexOf("️") >= 0 && !skip(n)) { var v = n.nodeValue.replace(vsRe, "$1"); if (v !== n.nodeValue) n.nodeValue = v; } };
+    var fixTree = function (root) {
+      if (root.nodeType === 3) return fixText(root);
+      if (root.nodeType !== 1) return;
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t;
+      while ((t = w.nextNode())) fixText(t);
+    };
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === "characterData") fixText(m.target);
+        else m.addedNodes.forEach(fixTree);
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    if (document.body) fixTree(document.body);
+    document.title = document.title.replace(vsRe, "$1");
+  }
+
   /* ---------- data ---------- */
   function stats() {
     var GA = SR("GA") || [], st = SR("st") || [], doneOf = SR("_t") || function () { return 0; };
@@ -89,7 +122,14 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     var ov = document.createElement("div");
     ov.className = "srx-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     ov.innerHTML = '<div class="srx-box">' + html + "</div>";
-    var close = function () { ov.remove(); document.removeEventListener("keydown", onKey); };
+    /* On phones, a page wider than the screen (e.g. the attendance table) widens the layout
+       viewport and pushes a fixed overlay off-screen; clip sideways overflow while open. */
+    var H = document.documentElement, oldX = [H.style.overflowX, document.body.style.overflowX];
+    H.style.overflowX = document.body.style.overflowX = "hidden";
+    var close = function () {
+      ov.remove(); document.removeEventListener("keydown", onKey);
+      H.style.overflowX = oldX[0]; document.body.style.overflowX = oldX[1];
+    };
     var onKey = function (e) { if (e.key === "Escape") close(); };
     ov.addEventListener("click", function (e) { if (e.target === ov || e.target.closest("[data-close]")) close(); });
     document.addEventListener("keydown", onKey);
@@ -397,21 +437,529 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     }).catch(function () {});
   }
 
+  /* ---------- 6) Student QR cards + camera scanner for late arrivals ---------- */
+  var JSQR_SRC = "jsqr.80ce3eb485.js";                      // filled in by tools/build-extras.py
+  var CODE_PREFIX = "SRS:";                       // card QR = "SRS:" + student id (no names inside)
+  var students = function () { try { return (SR("lA") || function () { return []; })() || []; } catch (e) { return []; } };
+  var classes = function () { try { return (SR("fA") || function () { return []; })() || []; } catch (e) { return []; } };
+  var hhmm = function () { var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
+
+  function cardHtml(s, S) {
+    var q = window.qrcode(0, "M"); q.addData(CODE_PREFIX + s.id); q.make();
+    return '<div style="width:85mm;height:54mm;box-sizing:border-box;border:.3mm solid #0e5c55;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;background:#fff;direction:rtl;font-family:\'IBM Plex Sans Arabic\',sans-serif">' +
+      '<div style="background:#0e5c55;color:#fff;padding:2mm 3mm;font:700 8.5pt/1.3 \'IBM Plex Sans Arabic\',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(S.school || "المدرسة") + "</div>" +
+      '<div style="flex:1;display:flex;align-items:center;gap:3mm;padding:2.5mm 3mm">' +
+      '<div style="flex:1;min-width:0"><div style="font:700 12pt/1.35 \'IBM Plex Sans Arabic\',sans-serif;color:#14211f">' + esc(s.name) + '</div>' +
+      '<div style="font:500 9pt/1.6 \'IBM Plex Sans Arabic\',sans-serif;color:#4f6f69">الفصل: ' + esc(s.cls || "—") + "</div>" +
+      '<div style="font:400 7pt/1.5 \'IBM Plex Sans Arabic\',sans-serif;color:#7a8f8a;margin-top:1mm">بطاقة الطالب' + (S.year ? " · " + esc(S.year) + "هـ" : "") + "</div></div>" +
+      '<img src="' + q.createDataURL(6, 0) + '" alt="" style="width:30mm;height:30mm;image-rendering:pixelated;flex:none"></div></div>';
+  }
+  function printCards(cls) {
+    var Ks = SR("Ks"), S = (SR("B") || {}).settings || {};
+    var list = students().filter(function (s) { return s && s.id && s.name && (!cls || s.cls === cls); });
+    if (!list.length) { toast("لا يوجد طلاب في هذا الفصل. أضفهم من «الطلاب والفصول»."); return; }
+    list.sort(function (a, b) { return String(a.cls || "").localeCompare(String(b.cls || ""), "ar") || String(a.name).localeCompare(String(b.name), "ar"); });
+    var rows = [];
+    for (var i = 0; i < list.length; i += 2)
+      rows.push('<div class="srx-cardrow" style="display:flex;gap:6mm;justify-content:center;margin:0 0 5mm">' + cardHtml(list[i], S) + (list[i + 1] ? cardHtml(list[i + 1], S) : '<div style="width:85mm"></div>') + "</div>");
+    var title = "بطاقات الطلاب" + (cls ? " - " + cls : "");
+    if (typeof Ks === "function") Ks(title, [{ title: title, html: '<p style="text-align:center;font-size:10pt;color:#555;margin:0 0 4mm">قصّ البطاقات على الحواف، ويمكن تغليفها لتدوم طوال العام. الرمز لا يحتوي اسم الطالب.</p>' + rows.join("") }]);
+  }
+
+  var saving = Promise.resolve();
+  function markLate(stu, undo) {
+    var job = saving.then(function () {
+      var X = SR("X"), W = SR("W"), I = SR("I");
+      var day = X(), month = day.slice(0, 7).replace("-", "_");
+      var key = "att_" + month, rec = JSON.parse(JSON.stringify(I(key, { days: {} }) || { days: {} }));
+      rec.days = rec.days || {};
+      var d = rec.days[day] || { abs: [], late: [] }; d.abs = d.abs || []; d.late = d.late || [];
+      var had = d.late.indexOf(stu.id) >= 0;
+      if (!undo && had) return "dup";
+      if (undo) d.late = d.late.filter(function (x) { return x !== stu.id; });
+      else { d.late.push(stu.id); d.abs = d.abs.filter(function (x) { return x !== stu.id; }); }   // came late, so not absent
+      rec.days[day] = d;
+      var tk = "xlate_" + month, times = JSON.parse(JSON.stringify(I(tk, {}) || {}));
+      times[day] = times[day] || {};
+      if (undo) delete times[day][stu.id]; else times[day][stu.id] = hhmm();
+      return Promise.resolve(W(key, rec)).then(function () { return W(tk, times); }).then(function () { return undo ? "undone" : "ok"; });
+    });
+    saving = job.catch(function () {});
+    return job;
+  }
+  function todayLate() {
+    var X = SR("X"), I = SR("I"); if (!X || !I) return [];
+    var day = X(), month = day.slice(0, 7).replace("-", "_");
+    var d = ((I("att_" + month, { days: {} }) || {}).days || {})[day] || {};
+    var times = ((I("xlate_" + month, {}) || {})[day]) || {};
+    var byId = {}; students().forEach(function (s) { byId[s.id] = s; });
+    return (d.late || []).map(function (id) { return { s: byId[id] || { id: id, name: "طالب غير معروف" }, t: times[id] || "" }; }).reverse();
+  }
+  function beep(ok) {
+    try {
+      var A = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      var o = A.createOscillator(), g = A.createGain(); o.connect(g); g.connect(A.destination);
+      o.frequency.value = ok ? 880 : 300; g.gain.value = 0.15; o.start(); o.stop(A.currentTime + (ok ? 0.12 : 0.3));
+    } catch (e) {}
+    try { var ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ok ? 60 : [80, 60, 80]); } catch (e) {}
+  }
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script"); s.src = JSQR_SRC; s.onload = function () { window.jsQR ? res(window.jsQR) : rej(); }; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  function openScanner() {
+    var m = modal('<h2>📷 مسح بطاقات المتأخرين</h2><p class="srx-sub">وجّه الكاميرا إلى رمز بطاقة الطالب؛ يُسجَّل متأخرًا اليوم في «الحضور والغياب» فورًا.</p>' +
+      '<div class="srx-cam"><video playsinline muted></video><i></i></div>' +
+      '<div class="srx-scanmsg" id="srxMsg" aria-live="assertive">جارٍ تشغيل الكاميرا…</div>' +
+      '<div class="srx-row" style="margin-top:8px"><input class="srx-in" id="srxManual" list="srxStuDL" placeholder="نسي بطاقته؟ اكتب اسمه…" autocomplete="off"><button class="srx-btn" id="srxAdd">تسجيل</button></div>' +
+      '<datalist id="srxStuDL">' + students().map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.cls || "") + "</option>"; }).join("") + "</datalist>" +
+      '<h3 class="srx-h3">متأخرو اليوم <span id="srxCount"></span></h3><ul class="srx-late" id="srxList"></ul>' +
+      '<div class="srx-row"><button class="srx-btn" data-close>إنهاء</button></div>');
+    var video = m.el.querySelector("video"), msg = m.el.querySelector("#srxMsg"), stream = null, stopped = false, last = {}, timer = null;
+    var byId = {}; students().forEach(function (s) { byId[s.id] = s; });
+    var render = function () {
+      var L = todayLate();
+      m.el.querySelector("#srxCount").textContent = "(" + AR(L.length) + ")";
+      m.el.querySelector("#srxList").innerHTML = L.map(function (x) {
+        return "<li><b>" + esc(x.s.name) + "</b><span>" + esc(x.s.cls || "") + "</span><span class=\"num\">" + AR(x.t) + '</span><button type="button" data-undo="' + esc(x.s.id) + '" title="إلغاء التسجيل">✕</button></li>';
+      }).join("") || '<li class="empty">لم يُسجَّل أحد بعد.</li>';
+    };
+    var show = function (text, kind) { msg.textContent = text; msg.className = "srx-scanmsg " + (kind || ""); };
+    var handle = function (stu) {
+      if (!stu) { beep(false); show("⚠️ بطاقة غير معروفة — ليست لطالب في هذه المدرسة", "bad"); return; }
+      markLate(stu).then(function (r) {
+        if (r === "dup") { beep(false); show("ℹ️ " + stu.name + " مسجّل متأخرًا من قبل", "warn"); }
+        else { beep(true); show("✓ " + stu.name + " · " + (stu.cls || "") + " · " + AR(hhmm()), "ok"); }
+        render();
+      }).catch(function () { beep(false); show("تعذّر الحفظ، حاول مرة أخرى", "bad"); });
+    };
+    var onCode = function (raw) {
+      var now = Date.now(); if (last[raw] && now - last[raw] < 4000) return; last[raw] = now;
+      if (raw.indexOf(CODE_PREFIX) !== 0) { beep(false); show("⚠️ هذا ليس رمز بطاقة طالب", "bad"); return; }
+      handle(byId[raw.slice(CODE_PREFIX.length)]);
+    };
+    m.el.querySelector("#srxAdd").onclick = function () {
+      var inp = m.el.querySelector("#srxManual"), v = inp.value.trim(); if (!v) return;
+      var hit = students().filter(function (s) { return s.name === v; });
+      if (hit.length === 1) { handle(hit[0]); inp.value = ""; } else show(hit.length ? "أكثر من طالب بهذا الاسم؛ استخدم البطاقة" : "لم أجد طالبًا بهذا الاسم", "bad");
+    };
+    m.el.querySelector("#srxManual").addEventListener("keydown", function (e) { if (e.key === "Enter") m.el.querySelector("#srxAdd").click(); });
+    m.el.querySelector("#srxList").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-undo]"); if (!b) return;
+      var stu = byId[b.getAttribute("data-undo")] || { id: b.getAttribute("data-undo") };
+      markLate(stu, true).then(function () { show("أُلغي تسجيل " + (stu.name || "الطالب"), ""); render(); });
+    });
+    var cleanup = function () {
+      stopped = true; clearTimeout(timer);
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      var re = SR("Cs"); if (/^#attendance$/.test(location.hash) && typeof re === "function") try { re(); } catch (e) {}
+    };
+    var origClose = m.close; m.close = function () { cleanup(); origClose(); };
+    new MutationObserver(function (_, ob) { if (!document.contains(m.el)) { cleanup(); ob.disconnect(); } }).observe(document.body, { childList: true });
+    render();
+    if (!students().length) { show("أضف قائمة الطلاب أولًا من «الطلاب والفصول».", "bad"); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show("المتصفح لا يسمح بالكاميرا هنا؛ استخدم خانة الاسم بالأسفل.", "bad"); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false }).then(function (s) {
+      if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = s; video.srcObject = s; return video.play();
+    }).then(function () {
+      if (stopped || !stream) return;
+      var useNative = "BarcodeDetector" in window;
+      var detector = null;
+      var ready = useNative
+        ? window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f.indexOf("qr_code") < 0) throw 0; detector = new window.BarcodeDetector({ formats: ["qr_code"] }); })
+        : Promise.reject();
+      var canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ready.catch(function () { detector = null; return loadJsQR(); }).then(function () {
+        show("جاهز — وجّه الكاميرا إلى البطاقة", "");
+        var tick = function () {
+          if (stopped) return;
+          var p;
+          if (detector) p = detector.detect(video).then(function (r) { return r[0] && r[0].rawValue; });
+          else {
+            var w = Math.min(640, video.videoWidth || 640), h = Math.round(w * (video.videoHeight || 480) / (video.videoWidth || 640));
+            canvas.width = w; canvas.height = h; ctx.drawImage(video, 0, 0, w, h);
+            var r = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+            p = Promise.resolve(r && r.data);
+          }
+          p.then(function (code) { if (code) onCode(code); }).catch(function () {}).then(function () { timer = setTimeout(tick, 250); });
+        };
+        tick();
+      }).catch(function () { show("تعذّر تشغيل قارئ الرموز؛ استخدم خانة الاسم بالأسفل.", "bad"); });
+    }).catch(function (err) {
+      show(err && err.name === "NotAllowedError" ? "اسمح للموقع باستخدام الكاميرا من إعدادات المتصفح، أو استخدم خانة الاسم." : "لم أجد كاميرا؛ استخدم خانة الاسم بالأسفل.", "bad");
+    });
+  }
+  function openCards() {
+    var cl = classes();
+    var m = modal('<h2>🪪 بطاقات الطلاب وماسح التأخر</h2><p class="srx-sub">اطبع لكل طالب بطاقة عليها رمز، ثم امسح بطاقات المتأخرين بكاميرا الجوال عند البوابة؛ يُسجَّلون في «الحضور والغياب» فورًا مع وقت الوصول.</p>' +
+      '<div class="srx-row" style="align-items:center"><label style="font-weight:700">الفصل <select class="srx-in" id="srxCls" style="width:auto"><option value="">كل الفصول</option>' +
+      cl.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("") + '</select></label><button class="srx-btn" id="srxPrintCards">🖨️ طباعة البطاقات (PDF)</button></div>' +
+      '<div class="srx-row"><button class="srx-btn pri" id="srxOpenScan">📷 فتح ماسح المتأخرين</button><button class="srx-btn" data-close>إغلاق</button></div>');
+    m.el.querySelector("#srxPrintCards").onclick = function () { var c = m.el.querySelector("#srxCls").value; m.close(); printCards(c); };
+    m.el.querySelector("#srxOpenScan").onclick = function () { m.close(); openScanner(); };
+  }
+  css.textContent += [
+    ".srx-cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:52vh;margin:0 auto}",
+    ".srx-cam video{width:100%;height:100%;object-fit:cover;display:block}",
+    ".srx-cam i{position:absolute;inset:18% 22%;border:3px solid #f2b53a;border-radius:14px;box-shadow:0 0 0 999px #0005}",
+    ".srx-scanmsg{margin-top:10px;padding:10px 14px;border-radius:10px;font-weight:700;background:var(--auto-bg,#f2f6f4);font-size:16px;min-height:24px}",
+    ".srx-scanmsg.ok{background:#e3f5e9;color:#1f7a43}.srx-scanmsg.warn{background:#fff6dd;color:#8a6500}.srx-scanmsg.bad{background:#fde8e6;color:#a23a2e}",
+    ".srx-in{font:inherit;flex:1;min-width:0;border:1px solid var(--rule,#c9d3cf);border-radius:10px;padding:9px 12px;background:var(--sheet,#fff);color:inherit}",
+    ".srx-h3{margin:16px 0 6px;font-size:16px}",
+    ".srx-late{list-style:none;margin:0;padding:0;max-height:30vh;overflow:auto;border:1px solid var(--rule,#e1e8e4);border-radius:10px}",
+    ".srx-late li{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--rule,#eef2f0)}",
+    ".srx-late li:first-child{border-top:0}.srx-late li.empty{display:block;opacity:.7}",
+    ".srx-late li span{opacity:.75;font-size:14px}.srx-late button{border:0;background:none;color:#a23a2e;font-size:16px;cursor:pointer;padding:2px 6px}"
+  ].join("\n");
+
+  /* ---------- 7) Read-only share links ----------
+     The page(s) are rendered the way the PDF export renders them, compressed into the link itself
+     (view.html#d=…), so nothing is uploaded anywhere. view.html sanitises what it shows. */
+  function currentRecord() {
+    var m = /^#r-(.+)$/.exec(location.hash || ""); if (!m) return null;
+    var rn = SR("rn") || {}, id = m[1], n = 0, mm = /^(.*)-(\d+)$/.exec(id);
+    if (!rn[id] && mm && rn[mm[1]]) { id = mm[1]; n = +mm[2] - 1; }
+    var rec = rn[id]; if (!rec) return null;
+    return { rec: rec, page: Math.max(0, Math.min(rec.pages.length - 1, n)) };
+  }
+  var b64url = function (buf) {
+    var u = new Uint8Array(buf), s = "";
+    for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+  var stripImgs = function (html) {      // keep only the site's own images; uploads/logos stay private and the link short
+    return String(html || "").replace(/<img\b[^>]*>/gi, function (t) {
+      var s = (t.match(/\bsrc="([^"]*)"/i) || [])[1] || "";
+      return /\/img\/[0-9a-f]{12}\.jpg$/.test(s) ? t : "";
+    });
+  };
+  function buildLink(cur, whole) {
+    var To = SR("To"), Bl = SR("Bl"), Ko = SR("Ko"), Ls = SR("Ls"), S = (SR("B") || {}).settings || {};
+    var pages = To(whole ? Ko(cur.rec) : Bl(cur.rec, cur.page));
+    var X = SR("X"), O = SR("O"), at = ""; try { at = O(X()); } catch (e) {}
+    var payload = {
+      v: 1, s: S.school || "", at: at,
+      t: cur.rec.title + (whole ? "" : " — " + (pages[0] && pages[0].title || "")),
+      h: stripImgs(Ls()),
+      p: pages.map(function (p) { return { t: p.title || "", h: stripImgs(p.html) }; })
+    };
+    var stream = new Blob([JSON.stringify(payload)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return new Response(stream).arrayBuffer().then(function (buf) {
+      return { url: new URL("view.html", location.href).href.split("#")[0].split("?")[0] + "#d=" + b64url(buf), pages: pages.length };
+    });
+  }
+  function openShare() {
+    var cur = currentRecord(); if (!cur) return;
+    if (!window.CompressionStream) { toast("متصفحك لا يدعم إنشاء روابط المشاركة؛ حدّثه أو استخدم متصفحًا آخر."); return; }
+    var n = cur.rec.pages.length;
+    var m = modal('<h2>🔗 مشاركة للاطلاع</h2><p class="srx-sub">رابط يفتح السجل للقراءة فقط على أي جوال، دون حساب. المحتوى داخل الرابط نفسه ولا يُرفع إلى أي خادم؛ لذلك <b>كل من يصله الرابط يستطيع قراءة ما فيه</b>، فأرسله لمن يحق له الاطلاع فقط. والرابط نسخة من هذه اللحظة: إن عدّلت السجل فشارك رابطًا جديدًا.</p>' +
+      '<div class="srx-row"><label class="srx-pick"><input type="radio" name="srxWhat" value="page" checked> هذه الصفحة فقط</label>' +
+      (n > 1 ? '<label class="srx-pick"><input type="radio" name="srxWhat" value="all"> السجل كاملًا (' + AR(n) + " صفحة)</label>" : "") + "</div>" +
+      '<div class="srx-sum" id="srxLinkInfo">جارٍ تجهيز الرابط…</div>' +
+      '<div class="srx-row"><button class="srx-btn pri" id="srxShareGo" disabled>مشاركة</button><button class="srx-btn" id="srxCopy" disabled>نسخ الرابط</button><button class="srx-btn" id="srxOpenV" disabled>معاينة</button><button class="srx-btn" data-close>إغلاق</button></div>');
+    var link = null, title = cur.rec.title;
+    var make = function () {
+      var whole = (m.el.querySelector("[name=srxWhat]:checked") || {}).value === "all";
+      var info = m.el.querySelector("#srxLinkInfo"); info.textContent = "جارٍ تجهيز الرابط…";
+      ["#srxShareGo", "#srxCopy", "#srxOpenV"].forEach(function (s) { m.el.querySelector(s).disabled = true; });
+      buildLink(cur, whole).then(function (r) {
+        link = r.url;
+        var len = link.length, kb = Math.round(len / 1024);
+        info.innerHTML = "✓ الرابط جاهز · " + AR(r.pages) + " صفحة · " + AR(kb || 1) + " ك.ب" +
+          (len > 60000 ? '<br><b style="color:#a23a2e">الرابط طويل جدًا وقد لا يُرسَل في واتساب؛ شارك صفحة واحدة بدل السجل كاملًا.</b>' :
+           len > 8000 ? "<br><small>رابط طويل نسبيًا؛ يعمل في واتساب، وقد لا يعمل في الرسائل النصية.</small>" : "");
+        ["#srxShareGo", "#srxCopy", "#srxOpenV"].forEach(function (s) { m.el.querySelector(s).disabled = false; });
+      }).catch(function () { info.textContent = "تعذّر تجهيز الرابط."; });
+    };
+    m.el.querySelectorAll("[name=srxWhat]").forEach(function (r) { r.onchange = make; });
+    m.el.querySelector("#srxCopy").onclick = function () {
+      if (!link) return;
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { toast("✓ نُسخ الرابط"); }, function () { window.prompt("انسخ الرابط:", link); });
+    };
+    m.el.querySelector("#srxOpenV").onclick = function () { if (link) window.open(link, "_blank", "noopener"); };
+    m.el.querySelector("#srxShareGo").onclick = function () {
+      if (!link) return;
+      var text = "📄 " + title + " — للاطلاع";
+      if (navigator.share) navigator.share({ title: title, text: text, url: link }).catch(function () {});
+      else window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + link), "_blank", "noopener");
+    };
+    make();
+  }
+  css.textContent += "\n.srx-pick{display:inline-flex;align-items:center;gap:6px;font-weight:700;border:1px solid var(--rule,#d5ddd9);border-radius:10px;padding:8px 12px;cursor:pointer}";
+
+  /* ---------- 8) «صباح المدير» read aloud ----------
+     Uses the device's own Arabic text-to-speech (no service, nothing leaves the device).
+     Each card is spoken as its own utterance (long ones get cut off in some browsers) and
+     outlined while it is read. */
+  var TTS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+  var HMONTHS = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"];
+  var EMOJI = /[\p{Extended_Pictographic}⬜⬛■-◿←-⇿️‍]/gu;
+  function speakable(el) {
+    var c = el.cloneNode(true);
+    c.querySelectorAll("a,button,.btn,input,select,textarea").forEach(function (x) { x.remove(); });
+    c.querySelectorAll("li").forEach(function (li) { li.appendChild(document.createTextNode("، ")); });
+    c.querySelectorAll("h1,h2,h3,b,p,small,div,span").forEach(function (x) { x.appendChild(document.createTextNode(" ")); });
+    var t = (c.textContent || "").replace(/[‎‏]/g, "");
+    t = t.replace(/([٠-٩0-9]{1,2})\/([٠-٩0-9]{1,2})\/([٠-٩0-9]{4})\s*هـ/g, function (_, d, mo, y) {
+      var n = +String(mo).replace(/[٠-٩]/g, function (x) { return "٠١٢٣٤٥٦٧٨٩".indexOf(x); });
+      return d + " " + (HMONTHS[n - 1] || mo) + " " + y + " هجرية";
+    });
+    t = t.replace(/(^|[^٠-٩0-9/])([١-٩1-9])\/([١-٩1-9])(?![٠-٩0-9/])/g, "$1صف $2 شعبة $3")   // ١/٣ → صف ١ شعبة ٣
+      .replace(/[·•—–]/g, "، ").replace(/…/g, "");
+    return t.replace(EMOJI, " ").replace(/\s+/g, " ").replace(/\s+([.،:])/g, "$1")
+      .replace(/([.،:])(\s*[.،])+/g, "$1").replace(/[\s.،]+$/, "").trim();
+  }
+  function arVoice() {
+    var vs = TTS.getVoices().filter(function (v) { return /^ar/i.test(v.lang); });
+    return vs.filter(function (v) { return /SA/i.test(v.lang); })[0] || vs[0] || null;
+  }
+  var speaking = null;
+  function stopSpeaking() {
+    if (!speaking) return;
+    speaking = null; try { TTS.cancel(); } catch (e) {}
+    document.querySelectorAll(".srx-speaking").forEach(function (x) { x.classList.remove("srx-speaking"); });
+    var b = document.getElementById("srxListen"); if (b) b.textContent = "🔊 استمع إلى ملخص اليوم";
+  }
+  function speakMorning() {
+    if (speaking) { stopSpeaking(); return; }
+    var pp = document.querySelector(".panel-page"); if (!pp) return;
+    var parts = [], head = pp.querySelector("header");
+    if (head) { var h = head.cloneNode(true); h.querySelectorAll(".backlink").forEach(function (x) { x.remove(); }); parts.push({ el: null, text: speakable(h) }); }
+    pp.querySelectorAll("section.mbox, section.card").forEach(function (s) { var t = speakable(s); if (t) parts.push({ el: s, text: t + "." }); });
+    if (!parts.length) return;
+    var voice = arVoice();
+    if (!voice && TTS.getVoices().length) toast("لا يوجد صوت عربي في جهازك؛ أضفه من إعدادات الجهاز (القراءة الصوتية) ليُقرأ الملخص بالعربية.");
+    var token = speaking = {};
+    var btn = document.getElementById("srxListen"); if (btn) btn.textContent = "⏹ إيقاف القراءة";
+    var i = 0;
+    var next = function () {
+      if (speaking !== token) return;
+      document.querySelectorAll(".srx-speaking").forEach(function (x) { x.classList.remove("srx-speaking"); });
+      if (i >= parts.length) { stopSpeaking(); return; }
+      var p = parts[i++], u = new SpeechSynthesisUtterance(p.text);
+      u.lang = voice ? voice.lang : "ar-SA"; if (voice) u.voice = voice; u.rate = 0.95;
+      if (p.el) { p.el.classList.add("srx-speaking"); p.el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      u.onend = next; u.onerror = function (e) { if (e.error !== "interrupted" && e.error !== "canceled") next(); };
+      TTS.speak(u);
+    };
+    try { TTS.cancel(); } catch (e) {}
+    next();
+  }
+  if (TTS) {
+    TTS.getVoices(); if ("onvoiceschanged" in TTS) TTS.addEventListener("voiceschanged", function () {});
+    addEventListener("hashchange", stopSpeaking);
+    addEventListener("pagehide", stopSpeaking);
+  }
+  css.textContent += "\n.srx-speaking{outline:3px solid #f2b53a;outline-offset:3px;transition:outline-color .2s}" +
+    "\n.srx-speakers{margin-top:10px}";
+
+  /* ---------- 9) Calm, official pass (design critique 2026-12-04) ---------- */
+
+  /* 9a) Arabic number–noun agreement in UI text: «٥٦ سجلات» → «٥٦ سجلًا», «٢ صفحة» → «صفحتان»,
+     «١ مهمة» → «مهمة واحدة». Only plain text nodes in the interface; record pages, PDFs and
+     fields are left alone. [singular, plural (3–10), dual, accusative (11–99), feminine] */
+  var NOUNS = [
+    ["سجل", "سجلات", "سجلان", "سجلًا"], ["صفحة", "صفحات", "صفحتان", "صفحةً", 1], ["طالب", "طلاب", "طالبان", "طالبًا"],
+    ["لجنة", "لجان", "لجنتان", "لجنةً", 1], ["خطة", "خطط", "خطتان", "خطةً", 1], ["مهمة", "مهام", "مهمتان", "مهمةً", 1],
+    ["تكليف", "تكليفات", "تكليفان", "تكليفًا"], ["ملاحظة", "ملاحظات", "ملاحظتان", "ملاحظةً", 1], ["معلم", "معلمين", "معلمان", "معلمًا"],
+    ["أداة", "أدوات", "أداتان", "أداةً", 1], ["فصل", "فصول", "فصلان", "فصلًا"], ["حصة", "حصص", "حصتان", "حصةً", 1],
+    ["شاهد", "شواهد", "شاهدان", "شاهدًا"], ["عضو", "أعضاء", "عضوان", "عضوًا"], ["نموذج", "نماذج", "نموذجان", "نموذجًا"],
+    ["يوم", "أيام", "يومان", "يومًا"], ["اجتماع", "اجتماعات", "اجتماعان", "اجتماعًا"], ["برنامج", "برامج", "برنامجان", "برنامجًا"],
+    ["زيارة", "زيارات", "زيارتان", "زيارةً", 1], ["رسالة", "رسائل", "رسالتان", "رسالةً", 1], ["درس", "دروس", "درسان", "درسًا"],
+    ["منسوب", "منسوبين", "منسوبان", "منسوبًا"]
+  ];
+  var nounOf = {}, formList = [];
+  NOUNS.forEach(function (n) {
+    [n[0], n[1], n[2], n[3], n[3].replace(/[ً-ْ]/g, "")].forEach(function (f) { if (!nounOf[f]) { nounOf[f] = n; formList.push(f); } });
+  });
+  formList.sort(function (a, b) { return b.length - a.length; });
+  var countRe = new RegExp("(^|[^0-9٠-٩٫.,/:+])([0-9٠-٩]+)\\s+(" + formList.join("|") + ")(?=$|[\\s.،,:؛!؟)»«\\-—])", "g");
+  var toInt = function (s) { return +String(s).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }); };
+  function agree(text) {
+    if (!/[0-9٠-٩]\s+[ء-ي]/.test(text)) return text;
+    return text.replace(countRe, function (all, pre, num, word) {
+      var n = toInt(num), w = nounOf[word], h = n % 100;
+      if (!w || n === 0) return all;
+      if (n === 1) return pre + w[0] + (w[4] ? " واحدة" : " واحد");
+      if (n === 2) return pre + w[2];
+      if (h >= 3 && h <= 10) return pre + num + " " + w[1];
+      if (h >= 11) return pre + num + " " + w[3];
+      return pre + num + " " + w[0];
+    });
+  }
+  var agreeSkip = function (n) { var p = n.parentElement; return !p || p.closest("textarea,input,select,[contenteditable],script,style,.doc,.paper,.pdfhost,.srv"); };
+  var agreeNode = function (n) { if (agreeSkip(n)) return; var v = agree(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; };
+  /* Stat tiles keep the number and its noun in separate elements: «<b>٥٦</b><span>سجل</span>». */
+  var agreePair = function (numEl) {
+    var lab = numEl.nextElementSibling, raw = numEl.textContent.trim();
+    if (!lab || lab.children.length || !/^[0-9٠-٩]+$/.test(raw) || numEl.closest(".doc,.paper,.pdfhost,.srv")) return;
+    var word = lab.textContent.trim(), w = nounOf[word], n = toInt(raw);
+    if (!w || n === 0) return;
+    var h = n % 100, want = n <= 2 ? w[0] : (h >= 3 && h <= 10) ? w[1] : h >= 11 ? w[3] : w[0];
+    if (word !== want) lab.textContent = lab.textContent.replace(word, want);
+  };
+  var agreeTree = function (root) {
+    if (root.nodeType === 3) { agreeNode(root); if (root.parentElement && root.parentElement.matches(".num")) agreePair(root.parentElement); return; }
+    if (root.nodeType !== 1) return;
+    if (root.matches(".num")) agreePair(root);
+    root.querySelectorAll(".num").forEach(agreePair);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t;
+    while ((t = w.nextNode())) agreeNode(t);
+  };
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) { if (m.type === "characterData") agreeTree(m.target); else m.addedNodes.forEach(agreeTree); });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  if (document.body) agreeTree(document.body);
+
+  /* 9b) Attendance: every tick is saved at once (leaving the page used to drop unsaved ticks),
+     absent/late are exclusive, the whole cell is the tap target, and «لا غياب» clears a class. */
+  var attQueue = Promise.resolve(), attRefresh = null;
+  function attSave() {
+    var body = document.getElementById("attBody"); if (!body) return attQueue;
+    var Q = SR("Q"), X = SR("X"), I = SR("I"), W = SR("W"); if (!Q || !I || !W) return attQueue;
+    var day = Q("attdate", X()), key = "att_" + day.slice(0, 7).replace("-", "_");
+    var ids = {}, abs = [], late = [];
+    body.querySelectorAll("[data-abs]").forEach(function (c) { ids[c.dataset.abs] = 1; if (c.checked) abs.push(c.dataset.abs); });
+    body.querySelectorAll("[data-late]").forEach(function (c) { ids[c.dataset.late] = 1; if (c.checked) late.push(c.dataset.late); });
+    var st = document.getElementById("aStat"); if (st) st.textContent = "جارٍ الحفظ…";
+    attQueue = attQueue.then(function () {
+      var rec = JSON.parse(JSON.stringify(I(key, { days: {} }) || { days: {} })); rec.days = rec.days || {};
+      var old = rec.days[day] || { abs: [], late: [] };
+      rec.days[day] = {
+        abs: (old.abs || []).filter(function (x) { return !ids[x]; }).concat(abs),
+        late: (old.late || []).filter(function (x) { return !ids[x]; }).concat(late)
+      };
+      return Promise.resolve(W(key, rec)).then(function () {
+        try { SR("J=false"); } catch (e) {}
+        var s = document.getElementById("aStat"); if (s) { var d = new Date(); s.textContent = "✓ حُفظ تلقائيًا " + AR(("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2)); }
+        clearTimeout(attRefresh);                   // refresh totals and the parents' message list once ticking stops
+        attRefresh = setTimeout(function () {
+          var Cs = SR("Cs"); if (!/^#attendance/.test(location.hash) || typeof Cs !== "function" || document.activeElement && document.activeElement.closest && document.activeElement.closest("#attBody select")) return;
+          var y = scrollY; Cs(); scrollTo(0, y);
+        }, 2500);
+      });
+    }).catch(function () { var s = document.getElementById("aStat"); if (s) s.textContent = "⚠️ تعذّر الحفظ — اضغط «حفظ»"; });
+    return attQueue;
+  }
+  document.addEventListener("change", function (e) {
+    var cb = e.target.closest && e.target.closest("#attBody [data-abs], #attBody [data-late]"); if (!cb) return;
+    if (cb.checked) { var other = cb.closest("tr").querySelector(cb.hasAttribute("data-abs") ? "[data-late]" : "[data-abs]"); if (other) other.checked = false; }
+    attSave();
+  });
+  document.addEventListener("click", function (e) {
+    var td = e.target.closest && e.target.closest("#attBody td");
+    if (td && e.target === td) { var cb = td.querySelector(":scope > input[type=checkbox]"); if (cb) cb.click(); }
+    if (e.target.closest && e.target.closest("#srxAllHere")) {
+      var body = document.getElementById("attBody"), on = body.querySelectorAll("[data-abs]:checked, [data-late]:checked");
+      if (on.length && !window.confirm("سيُلغى تحديد " + AR(on.length) + " من الغياب والتأخر في هذا الفصل. متابعة؟")) return;
+      on.forEach(function (c) { c.checked = false; });
+      attSave().then(function () { toast("✓ سُجّل: لا غياب في هذا الفصل"); });
+    }
+  });
+  function attDecorate() {
+    var body = document.getElementById("attBody"); if (!body) return;
+    body.querySelectorAll("tbody tr").forEach(function (tr) {       // idempotent: the app re-renders the table after saves
+      var a = tr.querySelector("[data-abs]"); if (!a || /:/.test(a.getAttribute("aria-label") || "")) return;
+      var nm = ((tr.querySelector(".snm") || {}).textContent || "").trim(); if (!nm) return;
+      var l = tr.querySelector("[data-late]");
+      a.setAttribute("aria-label", "غائب: " + nm); if (l) l.setAttribute("aria-label", "متأخر: " + nm);
+    });
+    var save = document.getElementById("aSave");
+    if (save && !document.getElementById("srxAllHere") && body.querySelector("[data-abs]")) {
+      save.insertAdjacentHTML("beforebegin", '<button class="btn" type="button" id="srxAllHere">✓ لا غياب في هذا الفصل</button>');
+      var st = document.getElementById("aStat"); if (st && !st.textContent) st.textContent = "يُحفظ كل تحديد تلقائيًا";
+    }
+  }
+
+  /* 9c) Home for returning users: the product pitch steps aside, extras fold away. */
+  function homeCalm() {
+    var home = !location.hash || location.hash === "#";
+    var Q = SR("Q"), S = (SR("B") || {}).settings || {};
+    var known = !!((Q && Q("hubrole", "")) || (S.school && !/^اسم المدرسة$/.test(S.school)));
+    document.body.classList.toggle("srx-ret", home && known);
+    var fun = home && document.querySelector(".funbar");
+    if (fun && !fun.closest(".srx-more")) {
+      var d = document.createElement("details"); d.className = "srx-more";
+      d.innerHTML = "<summary>العدّاد التنازلي وأوسمة المدرسة</summary>";
+      fun.parentNode.insertBefore(d, fun); d.appendChild(fun);
+    }
+  }
+
+  /* 9d) «صباح المدير» greets the person using the site, not always the principal. */
+  function morningGreet() {
+    if (!/^#morning$/.test(location.hash)) return;
+    var h1 = document.querySelector(".panel-page > header h1"); if (!h1 || h1.dataset.srxgreet) return;
+    var Q = SR("Q"), role = Q ? Q("hubrole", "") : "", me = Q ? String(Q("perfme", "") || "") : "";
+    h1.dataset.srxgreet = "1";
+    if (!role || /^(principal|deputy|all)$/.test(role) || !me) return;
+    h1.textContent = h1.textContent.replace(/(أ\.\s*)\S+/, "$1" + me.split(" ")[0]);
+    document.title = "صباح المدرسة";
+  }
+
+  /* 9e) Lesson prep: say which fields a "prepared" lesson still lacks. */
+  var PREP_NEED = ["الواجب", "الوسائل", "الأنشطة"];
+  function prepHints() {
+    if (!/^#weekprep/.test(location.hash)) return;
+    document.querySelectorAll('.panel-page input[aria-label="عنوان الدرس"], .panel-page textarea[aria-label="عنوان الدرس"]').forEach(function (t) {
+      var box = t.parentElement;
+      while (box && box !== document.body && !box.querySelector('[aria-label="الواجب"]')) box = box.parentElement;
+      if (!box || box === document.body || box.querySelectorAll('[aria-label="عنوان الدرس"]').length > 1) return;
+      if (!t.value.trim()) { var o = box.querySelector(":scope > .srx-missing"); if (o) o.remove(); return; }
+      var miss = PREP_NEED.filter(function (lb) { var f = box.querySelector('[aria-label="' + lb + '"]'); return f && !f.value.trim(); });
+      var p = box.querySelector(":scope > .srx-missing");
+      if (!miss.length) { if (p) p.remove(); return; }
+      if (!p) { p = document.createElement("p"); p.className = "srx-missing"; box.appendChild(p); }
+      var txt = "ناقص: " + miss.join("، ");
+      if (p.textContent !== txt) p.textContent = txt;
+    });
+  }
+  var prepTimer = null;
+  document.addEventListener("input", function (e) { if (/^#weekprep/.test(location.hash) && e.target.closest && e.target.closest(".panel-page")) { clearTimeout(prepTimer); prepTimer = setTimeout(prepHints, 300); } });
+
+  css.textContent += [
+    ".srx-more{margin:8px 0}",
+    ".srx-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 16px;border:1px solid var(--rule,#d5ddd9);border-radius:12px;background:var(--sheet,#fff);font-weight:700;color:var(--ink-soft,#52645f)}",
+    ".srx-more>summary::-webkit-details-marker{display:none}",
+    ".srx-more>summary::before{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);transition:transform .2s}",
+    ".srx-more[open]>summary::before{transform:rotate(-45deg)}",
+    ".srx-more[open]>summary{margin-bottom:10px}",
+    ".srx-missing{margin:8px 0 0;padding:6px 10px;border-radius:8px;background:var(--warn-bg,#fff2d9);color:var(--warn,#9a5b00);font-size:13px;font-weight:700}"
+  ].join("\n");
+
   /* ---------- injection into the app's pages ---------- */
-  var ICON = { tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤" };
+  var ICON = { tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
   function toolCard(id, color, title, desc, extra) {
     return '<a class="tcard2" href="#tools" data-srx="' + id + '" style="--c:#0E5C55;--tc:' + color + '"><span class="ti" style="font-size:24px">' + ICON[id] +
       '</span><span class="tx"><b>' + title + "</b><span>" + desc + "</span>" + (extra || "") + "</span></a>";
   }
   function inject() {
+    try { attDecorate(); homeCalm(); morningGreet(); } catch (e) {}
+    if (/^#weekprep/.test(location.hash)) { clearTimeout(prepTimer); prepTimer = setTimeout(prepHints, 200); }
     var first = document.querySelector(".panel-page .tsec");
     if (first && /^#tools$/.test(location.hash) && !document.getElementById("srxTools")) {
       var qrOn = opt("qr", "1") === "1", vOn = opt("voice", "1") === "1";
       first.insertAdjacentHTML("beforebegin", '<section class="tsec" id="srxTools" style="--c:#0E5C55"><h2 class="tsh"><span class="tse">✨</span>أدوات جديدة</h2><div class="tgrid2">' +
+        toolCard("cards", "#0e5c55", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال فيُسجَّلون فورًا.") +
         toolCard("tree", "#2e9e5b", "شجرة الإنجاز", "صورة لإنجاز مدرستك: ورقة لكل سجل تخضرّ مع إنجازه، جاهزة للمشاركة.") +
         toolCard("merge", "#3d7eb9", "دمج نسختين احتياطيتين", "اجمع عمل أكثر من جهاز (القائد والوكيل مثلًا) في ملف واحد.") +
         toolCard("qr", "#15445a", "رمز QR في ملفات PDF", "رمز صغير أعلى كل صفحة في ملفات PDF للسجلات، يفتح السجل نفسه على الموقع عند مسحه بالجوال.", '<span class="srx-sw">' + (qrOn ? "● مفعّل — اضغط للإيقاف" : "○ متوقف — اضغط للتفعيل") + "</span>") +
         (Rec ? toolCard("voice", "#c1873a", "الكتابة بالصوت", "زر ميكروفون يظهر عند الكتابة في أي خانة، فيكتب ما تقوله بالعربية.", '<span class="srx-sw">' + (vOn ? "● مفعّل — اضغط للإيقاف" : "○ متوقف — اضغط للتفعيل") + "</span>") : "") + "</div></section>");
+    }
+    var tabs = document.querySelector(".panel-page .tabs2");
+    if (tabs && /^#attendance$/.test(location.hash) && !document.getElementById("srxScanBtn")) {
+      tabs.insertAdjacentHTML("beforebegin", '<div class="row-actions" style="margin-bottom:10px"><button type="button" class="btn primary" id="srxScanBtn">📷 مسح بطاقات المتأخرين</button><button type="button" class="btn" data-srx="cards">🪪 طباعة بطاقات الطلاب</button></div>');
+    }
+    var mhead = document.querySelector(".panel-page > header");
+    if (TTS && mhead && /^#morning$/.test(location.hash) && !document.getElementById("srxListen")) {
+      mhead.insertAdjacentHTML("beforeend", '<div class="row-actions srx-speakers"><button type="button" class="btn primary" id="srxListen">🔊 استمع إلى ملخص اليوم</button></div>');
+    }
+    var rtools = document.querySelector(".paper .ph .tools");
+    if (rtools && /^#r-/.test(location.hash) && !rtools.querySelector("#srxShare") && window.CompressionStream) {
+      rtools.insertAdjacentHTML("beforeend", '<button class="btn" id="srxShare" type="button">🔗 مشاركة للاطلاع</button>');
     }
     var acts = document.querySelector(".panel-page .row-actions");
     if (acts && /^#visitfile$/.test(location.hash) && !acts.querySelector("#srxPres")) {
@@ -423,7 +971,8 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     if (c) {
       e.preventDefault();
       var id = c.getAttribute("data-srx");
-      if (id === "tree") openTree();
+      if (id === "cards") openCards();
+      else if (id === "tree") openTree();
       else if (id === "merge") openMerge();
       else if (id === "qr" || id === "voice") {
         var on = opt(id, "1") === "1"; setOpt(id, on ? "0" : "1");
@@ -434,8 +983,12 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
       return;
     }
     if (e.target.closest("#srxPres")) openPresentation();
+    if (e.target.closest("#srxScanBtn")) openScanner();
+    if (e.target.closest("#srxShare")) openShare();
+    if (e.target.closest("#srxListen")) speakMorning();
   });
   new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
-  addEventListener("hashchange", function () { setTimeout(inject, 50); });
+  addEventListener("hashchange", function () { setTimeout(inject, 50); setTimeout(inject, 400); setTimeout(inject, 1200); });
+  setTimeout(inject, 400); setTimeout(inject, 1500);
   inject();
 })();
