@@ -68,6 +68,10 @@ if new_app != app_name:
 # --- 2) Bundle extras ---
 qr = open(P("src", "qrcode.min.js"), encoding="utf-8").read()
 ex = open(P("src", "extras.js"), encoding="utf-8").read()
+# The app shell (sidebar, top bar, service registry, command palette, hub pages) lives in its own file
+# and is placed inside the extras closure so it shares its helpers.
+assert ex.count("/*__SHELL__*/") == 1
+ex = ex.replace("/*__SHELL__*/", open(P("src", "shell.js"), encoding="utf-8").read())
 
 # jsQR (Apache-2.0) is only loaded by the scanner on browsers without BarcodeDetector (iPhone).
 jsqr = "/* jsQR 1.4.0 — Cosmo Wolfe — Apache License 2.0 */\n" + open(P("src", "jsQR.js"), encoding="utf-8").read()
@@ -108,6 +112,23 @@ if tag.search(idx):
 else:
     m = re.search(r'<script src="app\.[0-9a-f]{10}\.js"></script>', idx)
     idx = idx[:m.end()] + "\n" + new_tag + idx[m.end():]
+
+# Design system + shell stylesheet, linked in <head> so the layout is right on first paint,
+# with a tiny inline script that applies the saved theme before anything is drawn.
+shell_css = open(P("src", "shell.css"), encoding="utf-8").read()
+shell_name = "shell." + h10(shell_css) + ".css"
+for f in os.listdir(root):
+    if re.fullmatch(r"shell\.[0-9a-f]{10}\.css", f) and f != shell_name:
+        os.remove(P(f))
+open(P(shell_name), "w", encoding="utf-8").write(shell_css)
+EARLY = ('<script>/*srx-early*/(function(){try{var H=document.documentElement,r=JSON.parse(localStorage.getItem("sr-read")||"{}")||{},t=r.theme;'
+         'if(t==="light"||t==="dark")H.setAttribute("data-theme",t);if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))H.classList.add("srx-dark");'
+         'H.classList.add("srx-shell");if(localStorage.getItem("sr-x-side")==="col")H.classList.add("srx-col")}catch(e){}})();</script>')
+idx = re.sub(r'<script>/\*srx-early\*/.*?</script>\n?', "", idx)
+idx = re.sub(r'<link rel="stylesheet" href="shell\.[0-9a-f]{10}\.css">\n?', "", idx)
+main_css = idx.index("<style>:root{")
+head_end = idx.index("</style>", main_css) + len("</style>")   # right after the site's main stylesheet, still in <head>
+idx = idx[:head_end] + "\n" + EARLY + "\n" + '<link rel="stylesheet" href="' + shell_name + '">' + idx[head_end:]
 open(P("index.html"), "w", encoding="utf-8").write(idx)
 
 # --- 3) Read-only viewer for shared links: view.html + hashed css/js ---
@@ -130,7 +151,7 @@ for ph, val in (("__SITECSS__", site_css_name), ("__VIEWCSS__", view_css_name), 
 open(P("view.html"), "w", encoding="utf-8").write(vh)
 
 assets = json.load(open(P("assets.json")))
-assets["app"], assets["extras"] = new_app, ex_name
+assets["app"], assets["extras"], assets["shell"] = new_app, ex_name, shell_name
 assets["more"] = ["fonts/plex.css"] + sorted("fonts/" + f for f in os.listdir(P("fonts")) if f.endswith(".woff2")) + ["vendor/html2canvas-1.4.1.min.js", "vendor/jspdf-2.5.1.umd.min.js", jsqr_name, font_name, "view.html", site_css_name, view_css_name, view_js_name]   # fetched in the background for offline use
 json.dump(assets, open(P("assets.json"), "w"), indent=0)
 print("app:", new_app, "| extras:", ex_name, f"({len(bundle.encode())//1024} KB)")

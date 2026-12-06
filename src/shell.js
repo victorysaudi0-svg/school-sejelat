@@ -1,0 +1,666 @@
+  /* ---------- 16) App shell: service registry, sidebar, top bar, command palette, service hub, home, settings, theme ----------
+     Source: src/shell.js (styles: src/shell.css). tools/build-extras.py inserts this file into extras.js, inside its closure,
+     so it shares the helpers above (SR, esc, AR, modal, toast, jget/jset, favourites, recent pages, licence, install…).
+     Nothing here changes the app's data: preferences are kept under sr-x-* keys in localStorage. */
+
+  /* ---- 16a) Icons: the app's own line icons (SR("ee")) plus a few for the shell ---- */
+  var SVG = function (d, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
+  var UI = {
+    menu: SVG('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    search: SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    home: SVG('<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>'),
+    grid: SVG('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
+    star: SVG('<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>'),
+    starOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg>',
+    clock: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+    gear: SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.6),
+    moon: SVG('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+    sun: SVG('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>'),
+    chev: SVG('<path d="m9 6 6 6-6 6" transform="matrix(-1 0 0 1 24 0)"/>'),
+    down: SVG('<path d="m6 9 6 6 6-6"/>'),
+    up: SVG('<path d="m6 15 6-6 6 6"/>'),
+    x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
+    plus: SVG('<path d="M12 5v14M5 12h14"/>'),
+    pin: SVG('<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6"/>'),
+    side: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M15 4.5v15"/>'),
+    doc: SVG('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" transform="translate(-.5 0)"/><path d="M13.5 3.5V8h4.5M9.5 12.5h6M9.5 16h6"/>'),
+    text: SVG('<path d="M4 18 9 6l5 12M6 14h6M15 18l3-7 3 7M16 16h4"/>'),
+    key: SVG('<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2M14 9l2 2"/>'),
+    app: SVG('<rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>'),
+    sync: SVG('<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>'),
+    chat: SVG('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/>'),
+    trash: SVG('<path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+    qr: SVG('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>'),
+    mic: SVG('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>'),
+    logo: SVG('<path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/>', 1.7)
+  };
+  function appIcon(k) { var ee = SR("ee") || {}; return String(ee[k] || ee.blank || UI.doc).replace(/\s(width|height)="[\d.]+"/g, ""); }
+  function icon(k) { return UI[k] || appIcon(k); }
+
+  /* ---- 16b) Service registry: one list of every service, built from the app's own data ---- */
+  var CATS = [
+    { k: "lead", t: "الإدارة والقيادة المدرسية", s: "الإدارة المدرسية", d: "صباح المدير والقرارات والخطابات والزيارات الإشرافية والتشغيل", ic: "flag", tone: 1 },
+    { k: "records", t: "السجلات والنماذج", s: "السجلات والنماذج", d: "سجلات المعايير بترويسة المدرسة والتاريخ الهجري، جاهزة للطباعة", ic: "folder", tone: 3 },
+    { k: "teachers", t: "شؤون المعلمين", s: "شؤون المعلمين", d: "التحضير والدرجات والاختبارات وأدوات الفصل وحضور المنسوبين", ic: "teach", tone: 2 },
+    { k: "students", t: "شؤون الطلاب", s: "شؤون الطلاب", d: "الطلاب والحضور والسلوك والتوجيه والنشاط والصحة المدرسية", ic: "klass", tone: 5 },
+    { k: "sched", t: "الجداول والانتظار", s: "الجداول المدرسية", d: "الجدول المدرسي والانتظار والمناوبة وتوقيت الحصص والتقويم", ic: "cal", tone: 1 },
+    { k: "committees", t: "اللجان والفرق", s: "اللجان والفرق", d: "تشكيل اللجان والفرق ومحاضر الاجتماعات ولجان الاختبارات", ic: "minutes", tone: 4 },
+    { k: "plan", t: "التخطيط والجودة", s: "التخطيط والجودة", d: "الخطة التشغيلية ودليل المعايير والخطط السنوية والاستبانات", ic: "plan", tone: 6 },
+    { k: "reports", t: "التقارير والإحصاءات", s: "التقارير والتحليل", d: "تحليل التقارير ومؤشرات الأداء والتقارير الدورية", ic: "kpi", tone: 2 },
+    { k: "achieve", t: "الإنجاز والشواهد", s: "ملفات الإنجاز", d: "ملف الإنجاز ومكتبة الشواهد والتكريم", ic: "evid", tone: 3 },
+    { k: "support", t: "الأدوات المساندة", s: "الأدوات المساندة", d: "النسخ الاحتياطي والمساعدة والتحفيز والأنشطة المدرسية", ic: "wand", tone: 5 }
+  ];
+  var CAT_OF = {};
+  [["lead", "morning visitfile mfollow letters corresp account certs budget noorf chglog yearend safety assets transfer bus tbooks board messages newsletter lab lrc ask"],
+   ["teachers", "staffatt svisit pdplan workshops teacher grades testbank testgen itemanalysis diag autocorr lstyles strategies myday mprep weekprep curric lomap cmap seats picker exit qcal classroom peer clsatt clsfollow absmap"],
+   ["students", "students hwfollow parrep risk psheet pfollow attendance behavior permits remedial enrich stu360 points stuprog pmeet pledges counsel casestudy referrals talk supcards tracks orient gclass climate discaward cmorning impmap canteen firstaid hcamp hmsg clinic clubs volunteer contests trips activity transfer tbooks"],
+   ["sched", "duty cover periods calendar occasions timetable"],
+   ["committees", "committees minutes cagenda exams examwork"],
+   ["plan", "plan guide survey ideas aplan cplan hplan"],
+   ["reports", "reports kpi monthly wsum areport crep hreport present impact"],
+   ["achieve", "portfolio evidence honorboard improve stucert tachieve"],
+   ["records", "full"],
+   ["support", "backup setup help news quiz countdown compete screen radio greet school-info tools"]
+  ].forEach(function (g) { g[1].split(" ").forEach(function (id) { if (!CAT_OF[id]) CAT_OF[id] = g[0]; }); });
+  var APPCAT = { "الطلاب والانضباط": "students", "الاختبارات والطلاب": "students", "الجداول والتنظيم": "sched", "السجلات والملفات": "records",
+    "التقارير والملفات": "reports", "أدوات المعلم": "teachers", "للمعلم في الفصل": "teachers", "التواصل": "lead", "رسائل ونشرات": "lead",
+    "المتابعة والتحليل": "reports", "المتعة والتحفيز": "support", "الأنشطة والمناسبات": "sched", "المساعدة": "support",
+    "التوجيه والنشاط والصحة": "students", "أدوات إضافية": "support" };
+  /* main pages that are not in the app's tool list */
+  var CORE = [
+    ["#school-info", "بيانات المدرسة", "تظهر في ترويسة كل صفحة وكل ملف طباعة: اسم المدرسة وإدارة التعليم والعام الدراسي.", "support", "full", "بيانات مدرسه شعار مدير اسم"],
+    ["#timetable", "الجدول المدرسي", "المواد وعدد حصصها لكل صف، وإسنادها للمعلمين، وتوليد الجدول الأسبوعي تلقائيًا.", "sched", "cal", "جدول حصص توزيع نصاب"],
+    ["#committees", "اللجان والفرق", "أسماء أعضاء اللجان وفرق العمل، تظهر تلقائيًا في قرارات التشكيل والتكليف بالسجلات.", "committees", "minutes", "لجنه لجان فريق تشكيل اعضاء"],
+    ["#reports", "تحليل التقارير", "ارفع تقرير التقويم أو نافس أو القدرات والتحصيلي، فيصدر تقرير بالنتائج وخطة تحسين.", "reports", "report", "تقرير تحليل نافس قدرات تحصيلي تقويم ذاتي"],
+    ["#tools", "أدوات المدرسة حسب الدور", "صفحة الأدوات مرتبة في أقسام بحسب دورك في المدرسة.", "support", "dash", "ادوات"]
+  ];
+  /* tools added by this file's extras (they open a window instead of a page) */
+  var ACTIONS = [
+    ["cards", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال.", "students", "card"],
+    ["tree", "شجرة الإنجاز", "صورة لإنجاز مدرستك: ورقة لكل سجل تخضرّ مع إنجازه، جاهزة للمشاركة.", "achieve", "evid"],
+    ["merge", "دمج نسختين احتياطيتين", "اجمع عمل أكثر من جهاز في ملف واحد.", "support", "backup"],
+    ["lic", "الاشتراك والتفعيل", "تجربة مجانية ٣٠ يومًا، ثم اشتراك لكل مدرسة برمز واحد لكل أجهزتها.", "support", "key"],
+    ["install", "تثبيت البرنامج على الجهاز", "أيقونة على جهازك تفتح السجلات في نافذة مستقلة وتعمل دون إنترنت.", "support", "app"],
+    ["update", "تحديث البرنامج", "تحقّق من وجود إصدار أحدث لبرنامج سطح المكتب.", "support", "sync"]
+  ];
+  var SHORT = { "#timetable": "تنظيم الحصص الدراسية", "#cover": "إدارة حصص الانتظار", "#hub-records": "إنشاء وطباعة السجلات", "#portfolio": "توثيق الأعمال والشواهد",
+    "#committees": "تشكيل اللجان والفرق", "#reports": "تحليل التقارير والنتائج", "#attendance": "تسجيل الغياب والتأخر", "#duty": "توزيع المناوبة والإشراف",
+    "#morning": "ملخص يومك في دقيقة", "#visitfile": "جاهزية الزيارة الإشرافية", "#weekprep": "تحضير أسبوعك", "#grades": "رصد الدرجات", "#curric": "توزيع المنهج على الأسابيع",
+    "#letters": "قرارات وخطابات جاهزة", "#minutes": "محاضر الاجتماعات", "#behavior": "المخالفات السلوكية", "#school-info": "ترويسة كل السجلات", "#backup": "حفظ بياناتك ونقلها" };
+
+  function norm(s) {
+    return String(s || "").replace(/[ً-ٰٟـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و").replace(/ئ/g, "ي").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+  var REG = null;
+  function registry() {
+    if (REG) return REG;
+    var list = [], seen = {}, syn = {};
+    TOOLS.forEach(function (t) { syn[t[0]] = t[2]; });
+    syn["#backup"] = (syn["#backup"] || "") + " عمل جماعي دمج منسوبين";
+    function add(x) { if (seen[x.h]) return; seen[x.h] = 1; x.kw = (syn[x.h] || "") + " " + (x.std || "") + " " + (x.kw || ""); x.n = norm(x.t); x.nd = norm(x.d + " " + x.kw); list.push(x); }
+    CORE.forEach(function (c) { add({ h: c[0], id: c[0].slice(1), t: c[1], d: c[2], cat: c[3], ic: c[4], kw: c[5], kind: "page" }); });
+    (SR("oe") || []).forEach(function (t) { add({ h: "#" + t[0], id: t[0], t: t[2], d: t[3] || "", cat: CAT_OF[t[0]] || APPCAT[t[4]] || "support", ic: t[1], kind: "tool" }); });
+    ACTIONS.forEach(function (a) {
+      if (a[0] === "update" && !window.__srApp) return;
+      if (a[0] === "install" && isInstalled()) return;
+      add({ h: "srx:" + a[0], act: a[0], id: a[0], t: a[1], d: a[2], cat: a[3], ic: a[4], kind: "action" });
+    });
+    (SR("GA") || []).forEach(function (r) { add({ h: "#r-" + r.id, id: "r-" + r.id, t: r.title, d: r.desc || r.std || "", std: r.std, cat: "records", ic: "doc", kind: "record" }); });
+    if (list.length > 60) REG = list;   /* the app's data is ready: keep it */
+    return list;
+  }
+  function byHash(h) { var r = registry(); for (var i = 0; i < r.length; i++) if (r[i].h === h) return r[i]; return null; }
+  function catOf(k) { for (var i = 0; i < CATS.length; i++) if (CATS[i].k === k) return CATS[i]; return null; }
+  function inCat(k) { return registry().filter(function (x) { return x.cat === k; }); }
+  function role() { var Q = SR("Q"); return (Q && Q("hubrole", "")) || ""; }
+  function forRole(x) {   /* suggested for the chosen role (ordering only: nothing is hidden) */
+    var r = role(), ci = SR("ci");
+    if (!r || r === "all" || typeof ci !== "function" || x.kind !== "tool") return false;
+    try { return !!ci(r, [x.id]); } catch (e) { return false; }
+  }
+  /* Arabic number–noun agreement: ١ خدمة واحدة · ٢ خدمتان · ٣–١٠ خدمات · ١١+ خدمة */
+  var SVC = ["خدمة واحدة", "خدمتان", "خدمات", "خدمة"], RECS = ["سجل واحد", "سجلان", "سجلات", "سجلًا"], RES = ["نتيجة واحدة", "نتيجتان", "نتائج", "نتيجة"];
+  function cnt(n, w) { var m = n % 100; return n === 1 ? w[0] : n === 2 ? w[1] : AR(n) + " " + (m >= 3 && m <= 10 ? w[2] : w[3]); }
+  function catCount(k) { var n = inCat(k).length; return cnt(n, k === "records" ? RECS : SVC); }
+  function schoolName() { var s = ((SR("B") || {}).settings || {}).school || ""; return /^\s*(اسم المدرسة)?\s*$/.test(s) ? "" : s.trim(); }
+  function tone(x) { var c = catOf(x.cat); return c ? c.tone : 1; }
+  function itemIcon(x) { return '<span class="srx-ic t' + tone(x) + '">' + icon(x.ic) + "</span>"; }
+  function linkAttrs(x) { return x.act ? 'href="#" data-srx="' + x.act + '"' : 'href="' + esc(x.h) + '"'; }
+  function runAction(a) { ({ cards: openCards, tree: openTree, merge: openMerge, lic: openLicense, install: openInstall, update: openUpdate }[a] || function () {})(); }
+  function go(h) {
+    if (/^srx:/.test(h)) return runAction(h.slice(4));
+    if ((location.hash || "#") === h) { scrollTo({ top: 0, behavior: "smooth" }); return; }
+    location.hash = h === "#" ? "" : h;
+  }
+
+  /* ---- 16c) Search: Arabic-aware (diacritics, alef forms, ta marbuta), partial words, ranked ---- */
+  function words(q) {
+    return norm(q).split(/[\s،,.؟?!«»"()\-]+/).filter(Boolean).map(function (w) { return w.length > 3 ? w.replace(/^(وال|بال|كال|فال|لل|ال)/, "") : w; });
+  }
+  function scoreOf(x, ws) {
+    var s = 0;
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], st = stem(w);
+      if (x.n.indexOf(w) === 0) s += 6;
+      else if ((" " + x.n).indexOf(" " + w) >= 0 || x.n.indexOf("ال" + w) >= 0) s += 5;
+      else if (x.n.indexOf(w) >= 0) s += 3;
+      else if (st.length >= 3 && x.n.indexOf(st) >= 0) s += 2;
+      else if (x.nd.indexOf(w) >= 0 || (st.length >= 3 && x.nd.indexOf(st) >= 0)) s += 1;
+      else return 0;
+    }
+    return s + (x.kind === "record" ? 0 : 0.3) + (forRole(x) ? 0.2 : 0);
+  }
+  function search(q, kinds) {
+    var ws = words(q); if (!ws.length) return [];
+    return registry().map(function (x) { return [scoreOf(x, ws), x]; }).filter(function (p) { return p[0] > 0 && (!kinds || kinds.indexOf(p[1].kind) >= 0); })
+      .sort(function (a, b) { return b[0] - a[0] || a[1].t.length - b[1].t.length; }).map(function (p) { return p[1]; });
+  }
+  function hl(text, q) {
+    var t = String(text || ""), ws = words(q).filter(function (w) { return w.length >= 2; });
+    if (!ws.length) return esc(t);
+    var D = "[ً-ٰٟـ]*", MAP = { "ا": "[اأإآٱ]", "ه": "[هة]", "ي": "[يىئ]", "و": "[وؤ]" };
+    var re = new RegExp("(" + ws.map(function (w) { return w.split("").map(function (c) { return (MAP[c] || c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) + D; }).join(""); }).join("|") + ")", "gi");
+    var out = "", last = 0, m;
+    while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += esc(t.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>"; last = m.index + m[0].length; }
+    return out + esc(t.slice(last));
+  }
+  function fullSearch(q) {   /* the app's own search through every page's content */
+    var i = document.getElementById("q"); if (!i) return;
+    i.value = q; i.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  /* ---- 16d) Command palette (Ctrl K / ⌘K / "/") ---- */
+  var cmd = null, MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
+  var KEY = MAC ? "⌘K" : "Ctrl K";
+  function optRow(id, x, q, sub) {
+    return '<div class="srx-opt" role="option" id="srxO' + id + '" data-h="' + esc(x.h) + '" aria-selected="false"><span class="ic">' + icon(x.ic) + '</span><span class="tx"><b>' + hl(x.t, q) +
+      "</b><small>" + esc(sub || ((catOf(x.cat) || {}).t || "") + (x.d ? " · " + x.d : "")) + '</small></span><span class="go">فتح ↵</span></div>';
+  }
+  function openPalette(initial) {
+    if (cmd) { cmd.input.focus(); return; }
+    var prev = document.activeElement;
+    var ov = document.createElement("div");
+    ov.className = "srx-cmd-ov"; ov.setAttribute("data-srx-free", "");
+    ov.innerHTML = '<div class="srx-cmd" role="dialog" aria-modal="true" aria-label="البحث الشامل"><div class="srx-cmd-in">' + UI.search +
+      '<input type="search" id="srxCmdQ" role="combobox" aria-expanded="true" aria-controls="srxCmdList" aria-autocomplete="list" placeholder="ابحث عن خدمة أو سجل، أو اكتب ما تريد إنجازه…" autocomplete="off" enterkeyhint="go">' +
+      '<button type="button" class="srx-ib" data-x aria-label="إغلاق البحث">' + UI.x + '</button></div><div class="srx-cmd-list" id="srxCmdList" role="listbox" aria-label="النتائج"></div>' +
+      '<div class="srx-cmd-foot"><span><kbd>↑</kbd><kbd>↓</kbd>للتنقل</span><span><kbd>Enter</kbd>للفتح</span><span><kbd>Esc</kbd>للإغلاق</span></div></div>';
+    document.body.appendChild(ov);
+    var input = ov.querySelector("input"), list = ov.querySelector(".srx-cmd-list"), items = [], sel = 0;
+    function close() {
+      ov.remove(); cmd = null; document.removeEventListener("keydown", trap, true);
+      if (prev && prev.focus && document.contains(prev)) try { prev.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function trap(e) { if (e.key === "Tab" && cmd) { e.preventDefault(); input.focus(); } }
+    function render() {
+      var q = input.value.trim(), html = "", n = 0;
+      var grp = function (title, rows) { if (!rows.length) return; html += '<div class="srx-cmd-g" role="presentation">' + title + "</div>" + rows.join(""); };
+      if (!q) {
+        var fav = favs().slice(0, 5).map(function (f) { var x = byHash(f.h) || { h: f.h, t: f.t, ic: "star", cat: "" }; return optRow(n++, x, "", "المفضلة"); });
+        var rec = jget(REC_KEY).slice(0, 5).map(function (r) { var x = byHash(r.h) || { h: r.h, t: r.t, ic: "clock", cat: "" }; return optRow(n++, x, "", "آخر استخدام · " + ago(r.at)); });
+        grp("المفضلة", fav); grp("آخر استخدام", rec);
+        grp("الأقسام", CATS.map(function (c) { return optRow(n++, { h: "#hub-" + c.k, t: c.t, ic: c.ic }, "", catCount(c.k) + " · " + c.d); }));
+      } else {
+        var cats = CATS.filter(function (c) { var ws = words(q), cn = norm(c.t + " " + c.s); return ws.every(function (w) { return cn.indexOf(w) >= 0; }); });
+        var svc = search(q, ["tool", "page", "action"]), recs = search(q, ["record"]);
+        var shown = {}; svc.concat(recs).forEach(function (x) { shown[x.h] = 1; });
+        var task = taskMatches(q).map(function (t) { return byHash(t[0]); }).filter(function (x) { return x && !shown[x.h]; });
+        grp("الأقسام", cats.map(function (c) { return optRow(n++, { h: "#hub-" + c.k, t: c.t, ic: c.ic }, q, catCount(c.k)); }));
+        grp("الخدمات", svc.slice(0, 8).map(function (x) { return optRow(n++, x, q); }));
+        grp("السجلات", recs.slice(0, 6).map(function (x) { return optRow(n++, x, q, x.std || "سجل"); }));
+        grp("خدمات تناسب ما تريد إنجازه", task.slice(0, 4).map(function (x) { return optRow(n++, x, q); }));
+        if (!n) html += '<p class="srx-cmd-empty">لا توجد خدمة أو سجل باسم «' + esc(q) + '». جرّب كلمة أقصر، أو ابحث في محتوى الصفحات:</p>';
+        html += '<div class="srx-cmd-g" role="presentation">البحث في المحتوى</div><div class="srx-opt" role="option" id="srxO' + (n++) + '" data-act="find" data-q="' + esc(q) + '" aria-selected="false"><span class="ic">' + UI.search +
+          '</span><span class="tx"><b>ابحث عن «' + esc(q) + '» داخل كل السجلات والصفحات</b><small>بحث في نصوص السجلات والأدوات</small></span><span class="go">فتح ↵</span></div>';
+        if (!svc.length && !recs.length && !task.length) grp("خدمات مقترحة", quickList().slice(0, 4).map(function (x) { return optRow(n++, x, ""); }));
+      }
+      list.innerHTML = html;
+      items = [].slice.call(list.querySelectorAll("[role=option]")); sel = 0; mark();
+    }
+    function mark() {
+      items.forEach(function (el, i) { el.setAttribute("aria-selected", i === sel ? "true" : "false"); });
+      if (items[sel]) { input.setAttribute("aria-activedescendant", items[sel].id); items[sel].scrollIntoView({ block: "nearest" }); }
+    }
+    function choose(o) {
+      var act = o.getAttribute("data-act"), h = o.getAttribute("data-h"), q = o.getAttribute("data-q");
+      close();
+      if (act === "find") fullSearch(q); else go(h);
+    }
+    var t0;
+    input.addEventListener("input", function () { clearTimeout(t0); t0 = setTimeout(render, 40); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); mark(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
+      else if (e.key === "Home" && !input.value) { sel = 0; mark(); }
+      else if (e.key === "Enter") { e.preventDefault(); clearTimeout(t0); if (t0) render(); if (items[sel]) choose(items[sel]); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    list.addEventListener("click", function (e) { var o = e.target.closest("[role=option]"); if (o) choose(o); });
+    list.addEventListener("mousemove", function (e) { var o = e.target.closest("[role=option]"), i = items.indexOf(o); if (o && i !== sel) { sel = i; mark(); } });
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+    ov.querySelector("[data-x]").onclick = close;
+    document.addEventListener("keydown", trap, true);
+    cmd = { input: input, close: close };
+    input.value = initial || ""; render(); input.focus();
+  }
+
+  /* ---- 16e) Favourites (with pinning) and recent use ---- */
+  function favs() { var f = jget(FAV_KEY); return f.filter(function (x) { return x.pin; }).concat(f.filter(function (x) { return !x.pin; })); }
+  function setFav(h, on) {
+    var f = jget(FAV_KEY).filter(function (x) { return x.h !== h; }), x = byHash(h);
+    if (on) f.unshift({ h: h, t: x ? x.t : pageTitle() });
+    jset(FAV_KEY, f.slice(0, 40)); paintFav(); paintShell(); refreshMine();
+    toast(on ? "أُضيف إلى المفضلة" : "أُزيل من المفضلة");
+  }
+  function setPin(h) {
+    var f = jget(FAV_KEY), on = false;
+    f.forEach(function (x) { if (x.h === h) { x.pin = !x.pin; on = x.pin; } });
+    jset(FAV_KEY, f); paintShell(); refreshMine();
+    toast(on ? "ثُبّت في القائمة الجانبية" : "أُلغي التثبيت");
+  }
+  function clearRecent() { jset(REC_KEY, []); refreshMine(); toast("مُسح سجل الاستخدام"); }
+  function favStar(x) {
+    var on = isFav(x.h);
+    return '<button type="button" class="srx-star" data-srxstar="' + esc(x.h) + '" aria-pressed="' + on + '" aria-label="' + (on ? "إزالة من المفضلة: " : "إضافة إلى المفضلة: ") + esc(x.t) + '">' + (on ? UI.starOn : UI.star) + "</button>";
+  }
+  function mineLists(full) {
+    var f = favs(), r = jget(REC_KEY), lim = full ? 40 : 6;
+    var fl = f.length ? '<ul class="srx-mlist">' + f.slice(0, lim).map(function (x) {
+      var it = byHash(x.h);
+      return '<li><a href="' + esc(x.h) + '">' + (x.pin ? UI.pin : (it ? icon(it.ic) : UI.star)) + '<span class="t">' + esc(it ? it.t : x.t) + "</span></a>" +
+        '<button type="button" class="srx-ib' + (x.pin ? " on" : "") + '" data-srxpin="' + esc(x.h) + '" aria-pressed="' + !!x.pin + '" aria-label="' + (x.pin ? "إلغاء التثبيت" : "تثبيت في القائمة الجانبية") + '" title="' + (x.pin ? "إلغاء التثبيت" : "تثبيت في القائمة الجانبية") + '">' + UI.pin + "</button>" +
+        (full ? '<button type="button" class="srx-ib" data-srxunfav="' + esc(x.h) + '" aria-label="إزالة من المفضلة" title="إزالة من المفضلة">' + UI.x + "</button>" : "") + "</li>";
+    }).join("") + "</ul>" : '<p class="srx-empty">اضغط ☆ بجانب أي خدمة، أو «أضف إلى المفضلة» أعلى أي صفحة، لتجدها هنا دائمًا.</p>';
+    var rl = r.length ? '<ul class="srx-mlist">' + r.slice(0, lim).map(function (x) {
+      var it = byHash(x.h);
+      return '<li><a href="' + esc(x.h) + '">' + (it ? icon(it.ic) : UI.clock) + '<span class="t">' + esc(it ? it.t : x.t) + "</span><small>" + ago(x.at) + "</small></a>" +
+        (isFav(x.h) ? "" : '<button type="button" class="srx-ib" data-srxstar="' + esc(x.h) + '" aria-pressed="false" aria-label="إضافة إلى المفضلة" title="إضافة إلى المفضلة">' + UI.star + "</button>") + "</li>";
+    }).join("") + "</ul>" : '<p class="srx-empty">ستظهر هنا آخر الخدمات والسجلات التي فتحتها.</p>';
+    return '<div class="srx-mine"><div class="srx-card srx-mcol"><h3><span>' + UI.starOn + "المفضلة</span>" + (full ? "" : '<a class="srx-link" href="#hub-mine">إدارة</a>') + "</h3>" + fl + "</div>" +
+      '<div class="srx-card srx-mcol"><h3><span>' + UI.clock + "آخر استخدام</span>" + (r.length ? '<button type="button" class="srx-link" data-srxclear>مسح السجل</button>' : "") + "</h3>" + rl + "</div></div>";
+  }
+  function refreshMine() {
+    var m = document.getElementById("srxMine"); if (m) m.innerHTML = mineLists(m.getAttribute("data-full") === "1");
+    [].forEach.call(document.querySelectorAll("[data-srxstar].srx-star"), function (b) {
+      var h = b.getAttribute("data-srxstar"), on = isFav(h); b.setAttribute("aria-pressed", on); b.innerHTML = on ? UI.starOn : UI.star;
+    });
+  }
+
+  /* ---- 16f) Quick actions: per role by default, customisable ---- */
+  var QK = "sr-x-quick";
+  var QDEF = ["#timetable", "#cover", "#hub-records", "#portfolio", "#committees", "#reports"];
+  function quickDefault() {
+    var Hs = SR("Hs") || {}, r = Hs[role()], out = [];
+    if (r && r.a) r.a.forEach(function (a) { out.push(a[0]); });
+    QDEF.forEach(function (h) { if (out.indexOf(h) < 0) out.push(h); });
+    return out.slice(0, 6);
+  }
+  function quickHashes() { var q = jget(QK); return q.length ? q : quickDefault(); }
+  function quickItem(h) {
+    if (h === "#hub-records") return { h: h, t: "السجلات المدرسية", d: "", cat: "records", ic: "folder" };
+    if (/^#hub-/.test(h)) { var c = catOf(h.slice(5)); return c ? { h: h, t: c.t, d: c.d, cat: c.k, ic: c.ic } : null; }
+    return byHash(h);
+  }
+  function quickList() { return quickHashes().map(quickItem).filter(Boolean); }
+  function quickHTML() {
+    return '<section class="srx-sec" id="srxQuick" data-srx-free aria-labelledby="srxQuickT"><div class="srx-sech"><div><h2 id="srxQuickT">ماذا تريد أن تنجز اليوم؟</h2></div>' +
+      '<button type="button" class="srx-btn sm ghost" data-srxquick>' + UI.gear + "تخصيص</button></div>" +
+      '<div class="srx-qgrid">' + quickList().map(function (x, i) {
+        return "<a class=\"srx-qcard\" " + linkAttrs(x) + '><span class="srx-ic t' + ((i % 6) + 1) + '">' + icon(x.ic) + '</span><span class="srx-tx"><b>' + esc(x.t) + "</b><small>" + esc(SHORT[x.h] || x.d) + "</small></span></a>";
+      }).join("") + "</div></section>";
+  }
+  function openQuickEditor() {
+    var cur = quickHashes().slice();
+    var m = modal('<div class="srx-set"><h2>تخصيص «ماذا تريد أن تنجز اليوم؟»</h2><p class="srx-sub">رتّب الخدمات التي تستخدمها كثيرًا، أو أضف غيرها (حتى ٩ خدمات).</p>' +
+      '<ul class="srx-qed" id="srxQed"></ul><div class="srx-fieldw">' + UI.search + '<input class="srx-field" id="srxQf" type="search" placeholder="أضف خدمة: اكتب اسمها…" autocomplete="off"></div><div class="srx-qadd" id="srxQadd" hidden></div>' +
+      '<div class="srx-row"><button class="srx-btn pri" id="srxQsave">حفظ</button><button class="srx-btn" id="srxQreset">استعادة الافتراضي</button><button class="srx-btn" data-close>إلغاء</button></div></div>');
+    var ul = m.el.querySelector("#srxQed"), add = m.el.querySelector("#srxQadd"), f = m.el.querySelector("#srxQf");
+    function paint() {
+      ul.innerHTML = cur.map(function (h, i) {
+        var x = quickItem(h); if (!x) return "";
+        return '<li><span>' + esc(x.t) + '</span><button type="button" class="srx-ib" data-up="' + i + '" aria-label="تقديم ' + esc(x.t) + '"' + (i ? "" : " disabled") + ">" + UI.up + '</button><button type="button" class="srx-ib" data-dn="' + i + '" aria-label="تأخير ' + esc(x.t) + '"' + (i < cur.length - 1 ? "" : " disabled") + ">" + UI.down +
+          '</button><button type="button" class="srx-ib" data-rm="' + i + '" aria-label="إزالة ' + esc(x.t) + '">' + UI.x + "</button></li>";
+      }).join("");
+    }
+    function results() {
+      var q = f.value.trim(); if (!q) { add.hidden = true; return; }
+      var r = search(q).filter(function (x) { return cur.indexOf(x.h) < 0; }).slice(0, 8);
+      add.hidden = false;
+      add.innerHTML = r.length ? r.map(function (x) { return '<button type="button" data-add="' + esc(x.h) + '">' + esc(x.t) + " <small>" + esc((catOf(x.cat) || {}).t || "") + "</small></button>"; }).join("") : '<p class="srx-empty" style="padding:10px 12px">لا توجد نتائج.</p>';
+    }
+    f.addEventListener("input", results);
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      var i;
+      if (b.hasAttribute("data-up")) { i = +b.getAttribute("data-up"); cur.splice(i - 1, 0, cur.splice(i, 1)[0]); paint(); }
+      else if (b.hasAttribute("data-dn")) { i = +b.getAttribute("data-dn"); cur.splice(i + 1, 0, cur.splice(i, 1)[0]); paint(); }
+      else if (b.hasAttribute("data-rm")) { cur.splice(+b.getAttribute("data-rm"), 1); paint(); }
+      else if (b.hasAttribute("data-add")) { if (cur.length >= 9) return toast("الحد الأقصى ٩ خدمات"); cur.push(b.getAttribute("data-add")); f.value = ""; results(); paint(); f.focus(); }
+      else if (b.id === "srxQreset") { cur = quickDefault(); paint(); }
+      else if (b.id === "srxQsave") { jset(QK, cur.join() === quickDefault().join() ? [] : cur); m.close(); repaintHome(); toast("✓ حُفظ ترتيب الخدمات السريعة"); }
+    });
+    paint();
+  }
+
+  /* ---- 16g) Home ---- */
+  function isHome() { return !location.hash || location.hash === "#"; }
+  function dates() {
+    var d = new Date(), out = [];
+    try { out.push(new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-arab", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d)); } catch (e) {}
+    try { out.push(new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-arab", { day: "numeric", month: "long", year: "numeric" }).format(d) + "م"); } catch (e) {}
+    return out;
+  }
+  function heroHTML() {
+    var s = schoolName(), h = new Date().getHours();
+    return '<section class="srx-hero" id="srxHero" data-srx-free aria-labelledby="srxHeroT"><div class="srx-hero-tx">' +
+      '<p class="srx-kick"><span>' + (h < 12 ? "صباح الخير" : "مساء الخير") + "</span>" + dates().map(function (x) { return '<span class="dot" aria-hidden="true"></span><span>' + esc(x) + "</span>"; }).join("") + "</p>" +
+      '<h1 id="srxHeroT">أهلًا بك في مساحة عملك</h1>' +
+      (s ? '<p class="srx-hero-school"><span class="srx-chip">' + esc(s) + "</span></p>" : "") +
+      '<p class="srx-hero-d">سجلات مدرستك وجداولها ولجانها وتقاريرها في مكان واحد، بترويسة مدرستك والتاريخ الهجري، جاهزة للطباعة والتنزيل.</p></div>' +
+      '<div class="srx-hero-acts"><a class="srx-btn pri" href="#hub">استكشف الخدمات</a><a class="srx-btn" href="#hub-records">السجلات المدرسية</a></div>' +
+      '<button type="button" class="srx-hero-search" data-srxcmd aria-label="البحث الشامل في الخدمات والسجلات">' + UI.search + "<span>ابحث عن سجل أو خدمة، أو اكتب ما تريد إنجازه…</span><kbd>" + KEY + "</kbd></button></section>";
+  }
+  function hubPreviewHTML() {
+    var R = registry(), tools = R.filter(function (x) { return x.kind !== "record"; }).length;
+    return '<section class="srx-sec" id="srxHubPrev" data-srx-free aria-labelledby="srxHubT"><div class="srx-sech"><div><h2 id="srxHubT">مركز الخدمات المدرسية</h2><p>' + cnt(tools, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة حسب طبيعة العمل</p></div>" +
+      '<a class="srx-link" href="#hub">عرض الكل</a></div><div class="srx-cgrid">' + CATS.map(function (c) {
+        return '<a class="srx-cat" href="#hub-' + c.k + '"><span class="srx-ic t' + c.tone + '">' + icon(c.ic) + '</span><span class="srx-tx"><b>' + c.t + "</b><small>" + catCount(c.k) + "</small></span></a>";
+      }).join("") + "</div></section>";
+  }
+  function homeShell() {
+    if (!isHome()) return;
+    var wrap = document.querySelector("main#view > .wrap"); if (!wrap || document.getElementById("srxHero")) return;
+    if (registry().length < 60) return;   /* the app is still starting */
+    var html = heroHTML() + quickHTML() + hubPreviewHTML() +
+      '<section class="srx-sec" data-srx-free aria-labelledby="srxMineT"><div class="srx-sech"><h2 id="srxMineT">المفضلة وآخر استخدام</h2></div><div id="srxMine">' + mineLists(false) + "</div></section>" +
+      '<h2 class="srx-divh" id="srxBoardT">لوحة المدرسة</h2>';
+    var intro = wrap.querySelector(":scope > .intro");
+    if (intro) intro.insertAdjacentHTML("afterend", html); else wrap.insertAdjacentHTML("afterbegin", html);
+    foldRecords(wrap); watchHeroSearch();
+  }
+  /* the full list of records by standard (the app's own finder and progress cards) folds into one section on the home page */
+  function foldRecords(wrap) {
+    var finder = wrap.querySelector(":scope > section.finder"); if (!finder || finder.closest(".srx-recs")) return;
+    var groups = wrap.querySelectorAll(":scope > section.stdgrp"), n = registry().filter(function (x) { return x.kind === "record"; }).length;
+    var d = document.createElement("details"); d.className = "srx-recs"; d.open = opt("recs", "0") === "1";
+    d.innerHTML = '<summary><span class="srx-ic t3">' + icon("folder") + '</span><span class="srx-tx"><b>السجلات حسب المعايير</b><small>' + cnt(n, RECS) + " مع نسبة إنجاز كل سجل، والبحث فيها</small></span>" + UI.down + "</summary>";
+    finder.parentNode.insertBefore(d, finder); d.appendChild(finder);
+    [].forEach.call(groups, function (g) { d.appendChild(g); });
+    d.addEventListener("toggle", function () { setOpt("recs", d.open ? "1" : "0"); });
+  }
+  var heroIO = null;
+  function watchHeroSearch() {
+    var hs = document.querySelector(".srx-hero-search"), H = document.documentElement; if (!hs || !window.IntersectionObserver) return;
+    if (heroIO) heroIO.disconnect();
+    heroIO = new IntersectionObserver(function (es) { H.classList.toggle("srx-herosearch", es[0].isIntersecting); });
+    heroIO.observe(hs);
+  }
+  function repaintHome() { ["srxHero", "srxQuick", "srxHubPrev", "srxBoardT"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); var m = document.getElementById("srxMine"); if (m) m.closest("section").remove(); homeShell(); }
+
+  /* ---- 16h) Hub pages: #hub (all sections), #hub-<section>, #hub-mine (favourites + recent) ---- */
+  function crumbs(list) {
+    return '<nav class="srx-bc" aria-label="مسار التنقل"><a href="#">الرئيسية</a>' + list.map(function (c, i) {
+      return '<span class="sep" aria-hidden="true">›</span>' + (i === list.length - 1 ? '<span aria-current="page">' + esc(c[0]) + "</span>" : '<a href="' + esc(c[1]) + '">' + esc(c[0]) + "</a>");
+    }).join("") + "</nav>";
+  }
+  function svcCard(x) {
+    return '<a class="srx-svc" ' + linkAttrs(x) + ">" + itemIcon(x) + '<span class="srx-tx"><b>' + esc(x.t) + (forRole(x) ? '<span class="srx-badge">لدورك</span>' : "") + "</b><small>" + esc(x.d) + "</small></span></a>" + favStar(x);
+  }
+  function svcGrid(items) { return '<div class="srx-sgrid">' + items.map(function (x) { return '<div style="position:relative;display:grid">' + svcCard(x) + "</div>"; }).join("") + "</div>"; }
+  function filterBox(ph) { return '<div class="srx-tools"><div class="srx-fieldw">' + UI.search + '<input class="srx-field" type="search" id="srxHubQ" placeholder="' + ph + '" autocomplete="off" aria-label="' + ph + '"></div><span class="srx-count" id="srxHubN" role="status"></span></div>'; }
+  function ordered(items) { return items.slice().sort(function (a, b) { return (forRole(b) ? 1 : 0) - (forRole(a) ? 1 : 0); }); }
+  function hubBody(k, q) {
+    if (k === "") {
+      if (q) {
+        var r = search(q);
+        return r.length ? CATS.map(function (c) { var g = r.filter(function (x) { return x.cat === c.k; }); return g.length ? '<section class="srx-grp"><h2>' + c.t + " <small>" + cnt(g.length, SVC) + "</small></h2>" + svcGrid(g) + "</section>" : ""; }).join("")
+          : '<p class="srx-noresult">لا توجد خدمة بهذا الاسم. <button type="button" class="srx-link" data-srxfind="' + esc(q) + '">ابحث عن «' + esc(q) + "» داخل كل الصفحات</button></p>";
+      }
+      return '<div class="srx-hcats">' + CATS.map(function (c) {
+        var items = ordered(inCat(c.k));
+        return '<div class="srx-hcat"><a href="#hub-' + c.k + '"><span class="srx-ic t' + c.tone + '">' + icon(c.ic) + "</span><span><b>" + c.t + "</b><small>" + catCount(c.k) + " · " + c.d + "</small></span></a>" +
+          "<ul>" + items.slice(0, 4).map(function (x) { return "<li><a " + linkAttrs(x) + ">" + esc(x.t) + "</a></li>"; }).join("") + "</ul>" +
+          '<a class="srx-btn sm more" href="#hub-' + c.k + '">عرض جميع خدمات القسم (' + AR(items.length) + ")</a></div>";
+      }).join("") + "</div>";
+    }
+    var items = ordered(inCat(k));
+    if (q) { var ws = words(q); items = items.filter(function (x) { return scoreOf(x, ws) > 0; }); }
+    if (!items.length) return '<p class="srx-noresult">لا توجد نتائج في هذا القسم. <button type="button" class="srx-link" data-srxfind="' + esc(q) + '">ابحث عن «' + esc(q) + "» في كل الصفحات</button></p>";
+    if (k === "records") {
+      var groups = [], seen = {};
+      items.forEach(function (x) { var g = x.kind === "record" ? x.std : "ملفات وأدوات السجلات"; if (!seen[g]) { seen[g] = []; groups.push(g); } seen[g].push(x); });
+      return groups.map(function (g) { return '<section class="srx-grp"><h2>' + esc(g) + " <small>" + cnt(seen[g].length, seen[g][0].kind === "record" ? RECS : SVC) + "</small></h2>" + svcGrid(seen[g]) + "</section>"; }).join("");
+    }
+    return svcGrid(items);
+  }
+  function hubPage() {
+    var m = /^#hub(?:-([\w]+))?$/.exec(location.hash || ""); if (!m) return;
+    var k = m[1] || "", v = document.querySelector("main#view"); if (!v) return;
+    var cur = document.getElementById("srxHub");
+    if (cur && cur.getAttribute("data-k") === k) return;
+    if (registry().length < 60) return;
+    var c = catOf(k), html;
+    if (k === "mine") {
+      document.title = "المفضلة وآخر استخدام · السجلات المدرسية";
+      html = crumbs([["المفضلة وآخر استخدام"]]) + '<header class="srx-ph"><span class="srx-ic t3">' + UI.starOn + '</span><div><h1>المفضلة وآخر استخدام</h1><p>ثبّت الخدمات المهمة لتظهر في القائمة الجانبية، وارجع بسرعة إلى ما فتحته مؤخرًا. لا يُحفظ هنا إلا أسماء الخدمات، ولا شيء من بيانات الطلاب.</p></div></header>' +
+        '<div id="srxMine" data-full="1">' + mineLists(true) + "</div>";
+    } else if (k && !c) { location.hash = "#hub"; return; }
+    else {
+      var total = k ? inCat(k).length : registry().length;
+      document.title = (c ? c.t : "مركز الخدمات") + " · السجلات المدرسية";
+      html = crumbs(c ? [["مركز الخدمات", "#hub"], [c.t]] : [["مركز الخدمات"]]) +
+        '<header class="srx-ph"><span class="srx-ic t' + (c ? c.tone : 1) + '">' + icon(c ? c.ic : "grid") + "</span><div><h1>" + (c ? c.t : "مركز الخدمات") + "</h1><p>" +
+        (c ? c.d + " · " + catCount(k) : cnt(registry().filter(function (x) { return x.kind !== "record"; }).length, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة في عشرة أقسام حسب طبيعة العمل المدرسي." + (role() && role() !== "all" ? " الخدمات المناسبة لدورك تظهر أولًا، وكل شيء يبقى متاحًا." : "")) + "</p></div></header>" +
+        filterBox(c ? "صفِّ خدمات " + c.t + "…" : "ابحث في كل الخدمات والسجلات…") + '<div id="srxHubBody">' + hubBody(k, "") + "</div>";
+    }
+    v.innerHTML = '<div class="wrap srx-page" id="srxHub" data-k="' + k + '" data-srx-free>' + html + "</div>";
+    var q = document.getElementById("srxHubQ");
+    if (q) q.addEventListener("input", function () {
+      var b = document.getElementById("srxHubBody"); b.innerHTML = hubBody(k, q.value.trim());
+      var n = b.querySelectorAll(".srx-svc").length; document.getElementById("srxHubN").textContent = q.value.trim() ? cnt(n, RES) : "";
+    });
+    paintShell();
+  }
+
+  /* ---- 16i) Inner pages: breadcrumb instead of the "→ back" link ---- */
+  function breadcrumb() {
+    var head = document.querySelector("main#view > .wrap.panel-page > header"); if (!head) return;
+    var page = head.parentNode; if (page.querySelector(":scope > .srx-bc")) return;
+    var h = baseHash(), x = byHash(h), c = x && catOf(x.cat), back = head.querySelector(".backlink"), trail = [];
+    if (c) trail.push([c.t, "#hub-" + c.k]);
+    if (back) { var bh = back.getAttribute("href") || ""; if (bh && bh !== "#tools" && bh !== "#" && bh !== h) trail.push([back.textContent.replace(/^[\s→←]+/, "").trim(), bh]); }
+    var h1 = head.querySelector("h1"); trail.push([(x && x.t) || (h1 && h1.textContent.trim()) || document.title]);
+    page.insertAdjacentHTML("afterbegin", crumbs(trail));
+  }
+
+  /* ---- 16j) Sidebar, top bar, bottom navigation ---- */
+  function si(h, ic, t, n) {
+    return '<a class="srx-si" href="' + esc(h) + '" data-h="' + esc(h) + '" title="' + esc(t) + '"><span class="ic">' + icon(ic) + '</span><span class="tx">' + esc(t) + "</span>" + (n ? '<span class="n">' + AR(n) + "</span>" : "") + "</a>";
+  }
+  function sideHTML() {
+    var pins = favs().filter(function (x) { return x.pin; }).slice(0, 6), open = opt("secs", "1") === "1";
+    return '<div class="srx-side-in"><a class="srx-brand" href="#" aria-label="السجلات المدرسية: الرئيسية"><span class="srx-logo">' + UI.logo + '</span><span class="srx-bt"><b>السجلات المدرسية</b><small>' +
+      esc(schoolName() || "منصتك المدرسية المتكاملة") + "</small></span></a>" +
+      '<nav class="srx-snav" aria-label="القائمة الرئيسية">' + si("#", "home", "الرئيسية") + si("#hub", "grid", "مركز الخدمات") + si("#hub-records", "folder", "السجلات والنماذج", inCat("records").length) +
+      '<button type="button" class="srx-sgh" aria-expanded="' + open + '" aria-controls="srxSecs">' + UI.down + "<span>الأقسام</span></button>" +
+      '<div class="srx-sgb" id="srxSecs"' + (open ? "" : " hidden") + ">" + CATS.filter(function (c) { return c.k !== "records"; }).map(function (c) { return si("#hub-" + c.k, c.ic, c.s, inCat(c.k).length); }).join("") + "</div>" +
+      '<div class="srx-slabel">مساحتي</div>' + si("#hub-mine", "star", "المفضلة وآخر استخدام") +
+      pins.map(function (p) { var x = byHash(p.h); return si(p.h, "pin", x ? x.t : p.t); }).join("") + "</nav>" +
+      '<div class="srx-sfoot">' + si("#school-info", "full", "بيانات المدرسة") + si("#backup", "backup", "النسخ الاحتياطي") +
+      '<button type="button" class="srx-si" data-srxset title="الإعدادات"><span class="ic">' + UI.gear + '</span><span class="tx">الإعدادات</span></button>' +
+      '<button type="button" class="srx-si srx-collapse" data-srxcollapse aria-label="طي القائمة الجانبية" title="طي القائمة"><span class="ic">' + UI.side + '</span><span class="tx">طي القائمة</span></button></div></div>';
+  }
+  function topHTML() {
+    return '<div class="srx-top-in"><button type="button" class="srx-ib srx-menu" data-srxmenu aria-label="فتح القائمة" aria-expanded="false" aria-controls="srxSide">' + UI.menu + "</button>" +
+      '<a class="srx-tbrand" href="#"><span class="srx-logo">' + UI.logo + '</span><span><b>السجلات المدرسية</b><small id="srxTopSchool"></small></span></a>' +
+      '<button type="button" class="srx-search" data-srxcmd aria-label="البحث الشامل (' + KEY + ')" aria-keyshortcuts="' + (MAC ? "Meta+K" : "Control+K") + '">' + UI.search + "<span>ابحث عن خدمة أو سجل أو مهمة…</span><kbd>" + KEY + "</kbd></button>" +
+      '<span class="srx-tsp"></span><span class="srx-net" id="srxNet" role="status"></span><span class="srx-ntw-slot" id="srxNtwSlot"></span>' +
+      '<button type="button" class="srx-ib" data-srxtheme aria-label="الوضع الليلي" aria-pressed="false"></button>' +
+      '<a class="srx-ib srx-fav-top" href="#hub-mine" aria-label="المفضلة" title="المفضلة">' + UI.star + "</a>" +
+      '<button type="button" class="srx-ib" data-srxset aria-label="الإعدادات" title="الإعدادات">' + UI.gear + "</button></div>";
+  }
+  function bnavHTML() {
+    return '<nav class="srx-bnav" id="srxBnav" aria-label="التنقل السفلي" data-srx-free>' +
+      '<a href="#" data-h="#">' + UI.home + "الرئيسية</a>" + '<a href="#hub" data-h="#hub">' + UI.grid + "الخدمات</a>" +
+      '<a href="#hub-mine" data-h="#hub-mine">' + UI.star + "المفضلة</a>" + '<button type="button" data-srxset>' + UI.gear + "الإعدادات</button></nav>";
+  }
+  function ensureShell() {
+    var H = document.documentElement;
+    if (!document.getElementById("srxSide")) {
+      if (!document.body || registry().length < 60) return false;
+      var side = document.createElement("aside"); side.className = "srx-side"; side.id = "srxSide"; side.setAttribute("aria-label", "القائمة الجانبية"); side.setAttribute("data-srx-free", "");
+      side.innerHTML = sideHTML();
+      var top = document.createElement("header"); top.className = "srx-top"; top.id = "srxTop"; top.setAttribute("data-srx-free", ""); top.innerHTML = topHTML();
+      var scrim = document.createElement("div"); scrim.className = "srx-scrim"; scrim.setAttribute("data-srxscrim", "");
+      var anchor = document.getElementById("srxLicBar");
+      document.body.insertBefore(top, anchor ? anchor.nextSibling : document.body.firstChild);
+      document.body.appendChild(scrim); document.body.appendChild(side);
+      document.body.insertAdjacentHTML("beforeend", bnavHTML());
+      var ntw = document.querySelector("header.bar .ntw"); if (ntw) document.getElementById("srxNtwSlot").appendChild(ntw);
+      var oldTab = document.getElementById("srxTab"); if (oldTab) oldTab.remove();
+      H.classList.add("srx-shell"); H.classList.toggle("srx-col", opt("side", "") === "col");
+      footerLinks(); paintNet(); syncDark();
+    }
+    return true;
+  }
+  function paintShell() {
+    var side = document.getElementById("srxSide"); if (!side) return;
+    var open = side.querySelector(".srx-sgb"), scroll = side.querySelector(".srx-side-in").scrollTop;
+    side.innerHTML = sideHTML(); side.querySelector(".srx-side-in").scrollTop = scroll;
+    if (open) { /* keep the section group's state */ }
+    var ts = document.getElementById("srxTopSchool"); if (ts) ts.textContent = schoolName();
+    paintActive();
+  }
+  function paintActive() {
+    var h = location.hash || "#", b = baseHash() || "#", x = byHash(b), cat = /^#r-/.test(b) ? "records" : (x ? x.cat : (/^#hub-(\w+)/.exec(b) || [])[1]);
+    if (b === "#tools") cat = "";
+    [].forEach.call(document.querySelectorAll(".srx-si[data-h], .srx-bnav [data-h]"), function (a) {
+      var ah = a.getAttribute("data-h"), on = ah === h || ah === b || (ah === "#" && h === "#") || (a.closest(".srx-bnav") && ah === "#hub" && /^#hub(?!-mine)/.test(h));
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      a.classList.toggle("in", !on && !!cat && ah === "#hub-" + cat);
+    });
+    var home = h === "#" || !location.hash; document.documentElement.classList.toggle("srx-home", home);
+    if (!home) document.documentElement.classList.remove("srx-herosearch");
+  }
+  function footerLinks() {
+    var w = document.querySelector("#credit .wrap"); if (!w || w.querySelector(".srx-flinks")) return;
+    var wa = document.getElementById("waLink");
+    w.insertAdjacentHTML("afterbegin", '<nav class="srx-flinks" aria-label="روابط الموقع"><a href="#help">المساعدة</a><a href="#news">ما الجديد</a><a href="#terms">الشروط والخصوصية</a>' +
+      (wa ? '<a href="' + esc(wa.href) + '" target="_blank" rel="noopener">التواصل والاقتراحات عبر واتساب</a>' : "") + "</nav>");
+  }
+  function paintNet() {
+    var n = document.getElementById("srxNet"); if (!n) return;
+    var on = navigator.onLine !== false;
+    n.classList.toggle("off", !on);
+    n.textContent = on ? "متصل" : "دون اتصال";
+    n.title = on ? "متصل بالإنترنت. بياناتك محفوظة على هذا الجهاز." : "دون اتصال بالإنترنت: المنصة تعمل على جهازك وبياناتك محفوظة فيه.";
+  }
+  addEventListener("online", paintNet); addEventListener("offline", paintNet);
+
+  /* ---- 16k) Theme: the app's own setting (sr-read.theme: "light", "dark", or absent = follow the system) ---- */
+  var mqDark = matchMedia("(prefers-color-scheme: dark)");
+  function readPrefs() { try { return JSON.parse(localStorage.getItem("sr-read") || "{}") || {}; } catch (e) { return {}; } }
+  function themeMode() { var t = readPrefs().theme; return t === "light" || t === "dark" ? t : "auto"; }
+  function isDark() { var t = document.documentElement.getAttribute("data-theme"); return t === "dark" || (t !== "light" && mqDark.matches); }
+  function syncDark() {
+    var d = isDark(), H = document.documentElement; H.classList.toggle("srx-dark", d);
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", d ? "#0F1716" : "#103F36");
+    paintTheme();
+  }
+  function paintTheme() {
+    var b = document.querySelector("[data-srxtheme]"); if (!b) return;
+    var dark = document.documentElement.classList.contains("srx-dark");
+    b.innerHTML = dark ? UI.sun : UI.moon; b.setAttribute("aria-pressed", dark); b.setAttribute("aria-label", dark ? "الوضع الفاتح" : "الوضع الليلي"); b.title = dark ? "الوضع الفاتح" : "الوضع الليلي";
+  }
+  function setTheme(t) {
+    var r = readPrefs(); if (t === "auto") delete r.theme; else r.theme = t;
+    try { localStorage.setItem("sr-read", JSON.stringify(r)); } catch (e) {}
+    var dm = SR("dm"); if (typeof dm === "function") dm(); else if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+    syncDark();
+  }
+  if (mqDark.addEventListener) mqDark.addEventListener("change", syncDark);
+  new MutationObserver(syncDark).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });   /* the reading panel changes it too */
+  syncDark();
+
+  /* ---- 16l) Settings ---- */
+  function openSettings() {
+    var Hs = SR("Hs") || {}, r = role() || "all", t = themeMode(), Rp = typeof Rec !== "undefined" && Rec;
+    var roles = [["all", "الكل"]].concat(Object.keys(Hs).map(function (k) { return [k, Hs[k].r]; }));
+    var m = modal('<div class="srx-set"><h2>الإعدادات</h2><p class="srx-sub">تُحفظ على هذا الجهاز فقط.</p>' +
+      "<h3>المظهر</h3>" + '<div class="srx-seg" role="group" aria-label="المظهر">' + [["light", "فاتح"], ["dark", "داكن"], ["auto", "حسب النظام"]].map(function (o) { return '<button type="button" data-theme="' + o[0] + '" aria-pressed="' + (o[0] === t) + '">' + o[1] + "</button>"; }).join("") + "</div>" +
+      "<h3>دورك في المدرسة</h3>" + '<p class="srx-sub" style="margin-top:-4px">يرتّب الخدمات المقترحة لك أولًا. لا يخفي أي خدمة ولا يمنح صلاحيات.</p><div class="srx-roles" role="group" aria-label="دورك في المدرسة">' +
+      roles.map(function (o) { return '<button type="button" data-role="' + o[0] + '" aria-pressed="' + (o[0] === r) + '">' + esc(o[1]) + "</button>"; }).join("") + "</div>" +
+      "<h3>القراءة والأدوات</h3>" + '<div class="srx-slist">' +
+      '<button type="button" data-s="read">' + UI.text + "<span>إعدادات القراءة: حجم الخط والتباين</span></button>" +
+      '<button type="button" data-s="qr">' + UI.qr + "<span>رمز QR في ملفات PDF للسجلات</span><em>" + (opt("qr", "1") === "1" ? "مفعّل" : "متوقف") + "</em></button>" +
+      (Rp ? '<button type="button" data-s="voice">' + UI.mic + "<span>الكتابة بالصوت</span><em>" + (opt("voice", "1") === "1" ? "مفعّلة" : "متوقفة") + "</em></button>" : "") +
+      '<button type="button" data-s="quick">' + UI.grid + "<span>تخصيص الخدمات السريعة</span></button>" +
+      '<button type="button" data-s="clear">' + UI.trash + "<span>مسح سجل الاستخدام</span><em>" + AR(jget(REC_KEY).length) + "</em></button></div>" +
+      "<h3>البيانات والبرنامج</h3>" + '<div class="srx-slist">' +
+      '<a href="#school-info" data-close>' + icon("full") + "<span>بيانات المدرسة</span></a>" +
+      '<a href="#backup" data-close>' + icon("backup") + "<span>النسخ الاحتياطي والعمل الجماعي</span></a>" +
+      '<button type="button" data-s="lic">' + UI.key + "<span>الاشتراك والتفعيل</span></button>" +
+      (isInstalled() ? "" : '<button type="button" data-s="install">' + UI.app + "<span>تثبيت البرنامج على الجهاز</span></button>") +
+      (window.__srApp ? '<button type="button" data-s="update">' + UI.sync + "<span>التحقق من وجود تحديث</span></button>" : "") +
+      '<a href="#help" data-close>' + icon("help") + "<span>المساعدة والأسئلة الشائعة</span></a></div>" +
+      '<div class="srx-row"><button class="srx-btn" data-close>إغلاق</button></div></div>');
+    m.el.querySelector(".srx-box").classList.add("srx-sheet");
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-theme")) { setTheme(b.getAttribute("data-theme")); [].forEach.call(m.el.querySelectorAll("[data-theme]"), function (x) { x.setAttribute("aria-pressed", x === b); }); return; }
+      if (b.hasAttribute("data-role")) {
+        var v = b.getAttribute("data-role"); try { localStorage.setItem("sr-hubrole", JSON.stringify(v)); } catch (er) {}
+        [].forEach.call(m.el.querySelectorAll("[data-role]"), function (x) { x.setAttribute("aria-pressed", x === b); });
+        toast("✓ رُتّبت الخدمات المقترحة حسب دورك"); dispatchEvent(new HashChangeEvent("hashchange")); return;
+      }
+      var s = b.getAttribute("data-s"); if (!s) return;
+      if (s === "read") { m.close(); var rb = document.getElementById("readBtn"); if (rb) rb.click(); }
+      else if (s === "qr" || s === "voice") {
+        var on = opt(s, "1") === "1"; setOpt(s, on ? "0" : "1"); b.querySelector("em").textContent = s === "qr" ? (on ? "متوقف" : "مفعّل") : (on ? "متوقفة" : "مفعّلة");
+        if (s === "voice" && on) { var mc = document.getElementById("srxMic"); if (mc) mc.classList.remove("on"); }
+      }
+      else if (s === "quick") { m.close(); openQuickEditor(); }
+      else if (s === "clear") { clearRecent(); b.querySelector("em").textContent = AR(0); }
+      else { m.close(); runAction(s); }
+    });
+  }
+
+  /* ---- 16m) Events ---- */
+  function drawer(open) {
+    var H = document.documentElement; H.classList.toggle("srx-drawer", open);
+    var b = document.querySelector("[data-srxmenu]"); if (b) b.setAttribute("aria-expanded", open);
+    if (open) { var f = document.querySelector("#srxSide .srx-si"); if (f) f.focus(); }
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-srxcmd],[data-srxset],[data-srxmenu],[data-srxscrim],[data-srxtheme],[data-srxcollapse],.srx-sgh,[data-srxstar],[data-srxpin],[data-srxunfav],[data-srxclear],[data-srxquick],[data-srxfind]");
+    if (!t) { if (e.target.closest("#srxSide a")) drawer(false); return; }
+    e.preventDefault();
+    if (t.hasAttribute("data-srxcmd")) openPalette();
+    else if (t.hasAttribute("data-srxset")) { drawer(false); openSettings(); }
+    else if (t.hasAttribute("data-srxmenu")) drawer(!document.documentElement.classList.contains("srx-drawer"));
+    else if (t.hasAttribute("data-srxscrim")) drawer(false);
+    else if (t.hasAttribute("data-srxtheme")) setTheme(isDark() ? "light" : "dark");
+    else if (t.hasAttribute("data-srxcollapse")) { var col = !document.documentElement.classList.contains("srx-col"); setOpt("side", col ? "col" : ""); document.documentElement.classList.toggle("srx-col", col); }
+    else if (t.classList.contains("srx-sgh")) { var o = t.getAttribute("aria-expanded") !== "true"; setOpt("secs", o ? "1" : "0"); t.setAttribute("aria-expanded", o); document.getElementById("srxSecs").hidden = !o; }
+    else if (t.hasAttribute("data-srxstar")) { var h = t.getAttribute("data-srxstar"); setFav(h, !isFav(h)); }
+    else if (t.hasAttribute("data-srxpin")) setPin(t.getAttribute("data-srxpin"));
+    else if (t.hasAttribute("data-srxunfav")) setFav(t.getAttribute("data-srxunfav"), false);
+    else if (t.hasAttribute("data-srxclear")) { if (confirm("مسح سجل آخر استخدام من هذا الجهاز؟ لا تتأثر بياناتك ولا المفضلة.")) clearRecent(); }
+    else if (t.hasAttribute("data-srxquick")) openQuickEditor();
+    else if (t.hasAttribute("data-srxfind")) fullSearch(t.getAttribute("data-srxfind"));
+  });
+  addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^k$/i.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); if (cmd) cmd.close(); else openPalette(); return; }
+    if (e.key === "Escape" && document.documentElement.classList.contains("srx-drawer")) { drawer(false); return; }
+    var a = document.activeElement;
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !(a && (/INPUT|SELECT|TEXTAREA/.test(a.tagName) || a.isContentEditable)) && !document.querySelector(".srx-ov")) { e.preventDefault(); e.stopImmediatePropagation(); openPalette(); }
+  }, true);
+  addEventListener("hashchange", function () { drawer(false); paintActive(); });
+  addEventListener("resize", function () { if (innerWidth >= 1100) drawer(false); });
+
+  function shellInject() {
+    if (!ensureShell()) return;
+    paintActive(); homeShell(); hubPage(); breadcrumb();
+    var ts = document.getElementById("srxTopSchool"); if (ts && ts.textContent !== schoolName()) { ts.textContent = schoolName(); paintShell(); }
+  }
