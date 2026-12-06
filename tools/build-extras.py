@@ -43,6 +43,11 @@ LOCAL = [
     ('Cd("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")', 'Cd(new URL("vendor/jspdf-2.5.1.umd.min.js",document.baseURI).href)'),
     ('for(const e of["https://cdn.jsdelivr.net/npm/pdfjs-dist@"+A+"/build/","https://unpkg.com/pdfjs-dist@"+A+"/build/"])',
      'for(const e of[new URL("vendor/pdfjs-"+A+"/",document.baseURI).href])'),
+    # Wording that must match the 30-day trial + per-school subscription.
+    ('"السجلات المدرسية · منصة مجانية لمدارس المملكة"', '"السجلات المدرسية · منصة لمدارس المملكة"'),
+    ('<li>استخدام المنصة مجانًا في أعمال مدرستك.</li>', '<li>استخدام المنصة في أعمال مدرستك خلال الفترة التجريبية المجانية (٣٠ يومًا)، ثم باشتراك فعّال للمدرسة.</li>'),
+    ('["هل الموقع مجاني؟","نعم، الموقع مجاني. وللاقتراحات والملاحظات استخدم زر التواصل عبر واتساب أعلى الصفحة."]',
+     '["هل الموقع مجاني؟","يعمل الموقع مجانًا ٣٠ يومًا تجريبية على كل جهاز، ثم يُفعَّل باشتراك لكل مدرسة برمز واحد يعمل على أجهزة منسوبيها جميعًا، من «أدوات المدرسة» ← «الاشتراك والتفعيل». بعد انتهاء التجربة تبقى بياناتك محفوظة للاطلاع وتنزيل النسخة الاحتياطية."]'),
 ]
 for old, new in LOCAL:
     if new not in app:
