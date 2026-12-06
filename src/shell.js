@@ -976,6 +976,27 @@
   new MutationObserver(syncDark).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });   /* the reading panel changes it too */
   syncDark();
 
+  /* ---- 16k2) Dates inside tables stay on one line ----
+     A Hijri date such as ٦/‏٧/‏١٤٤٨هـ carries direction marks, so the browser neither wraps it nor widens
+     its column: it spills over the next cell. Short cells holding a date are marked and kept on one line,
+     which makes the column grow to fit. Text and data are untouched (only a class is added). */
+  var DATE_RE = /[0-9٠-٩]{1,4}\s*\/[‎‏]?\s*[0-9٠-٩]{1,2}\s*\/[‎‏]?\s*[0-9٠-٩]{1,4}/;
+  function markDateCells(root) {
+    if (!root || !root.querySelectorAll) return;
+    var tds = root.tagName === "TD" ? [root] : root.querySelectorAll("td");
+    for (var i = 0; i < tds.length; i++) {
+      var td = tds[i];
+      if (td.classList.contains("srx-dcell") || td.querySelector("input,select,textarea,table")) continue;
+      var t = td.textContent; if (t.length > 40 || !DATE_RE.test(t)) continue;
+      td.classList.add("srx-dcell");
+    }
+  }
+  /* runs as soon as tables are inserted (before a PDF capture of the same content) */
+  new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) { var a = ms[i].addedNodes; for (var j = 0; j < a.length; j++) { var n = a[j]; if (n.nodeType === 3) n = n.parentElement && n.parentElement.closest("td"); if (n && n.nodeType === 1) markDateCells(n); } }
+  }).observe(document.body, { childList: true, subtree: true });
+  markDateCells(document.body);
+
   /* ---- 16l) Settings ---- */
   function openSettings() {
     var Hs = SR("Hs") || {}, r = role() || "all", t = themeMode(), Rp = typeof Rec !== "undefined" && Rec;

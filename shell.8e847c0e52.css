@@ -574,3 +574,11 @@ html.srx-dark .srx-chip3[aria-pressed=true]{border-color:#2f6b5d;color:var(--sr-
 @media (pointer:coarse){ .srx-chip3{min-height:44px} .srx-sc .srx-star{width:44px;height:44px;top:4px;inset-inline-end:4px} }
 @media (prefers-reduced-motion:reduce){ .srx-sc,.srx-sc-ic,.srx-sc-go svg,.srx-sc::after{transition:none!important} .srx-sc:hover{transform:none} .srx-star.pop svg{animation:none} }
 @media print{ .srx-sh,.srx-tb,.srx-subs,.srx-resbar{display:none!important} }
+
+/* التاريخ الهجري داخل الجداول: صف واحد (يوم · شهر · سنة) */
+td .hdate{display:flex;flex-wrap:nowrap;gap:4px;align-items:center}
+td .hdate select.cell-in{flex:0 0 auto;width:auto;min-width:0;padding-inline:6px 22px;background-position:left 6px center}
+td:has(> .hdate){white-space:nowrap}
+/* التاريخ نصًّا داخل الجداول (مثل ٦/٧/١٤٤٨هـ): سطر واحد ويتسع عموده بدل أن يتداخل مع الخانة المجاورة */
+td.srx-dcell,td.num{white-space:nowrap}
+.tedit td.num{width:auto;min-width:2.5em}
