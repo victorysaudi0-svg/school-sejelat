@@ -398,6 +398,77 @@
   }
   function repaintHome() { ["srxHero", "srxQuick", "srxHubPrev", "srxBoardT"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); var m = document.getElementById("srxMine"); if (m) m.closest("section").remove(); homeShell(); }
 
+
+  /* ---- 16h0) Service cards: semantic colours, service icons, short descriptions, sub-categories ----
+     One source for every view (cards, list, compact, search). META adds presentation only; ids and links are the app's own. */
+  var SI = {
+    megaphone: SVG('<path d="m3 11 15-5v12L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'),
+    filePen: SVG('<path d="M12.5 21H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h8l4 4v4"/><path d="M14 3v4h4"/><path d="M19.4 13.6a1.4 1.4 0 0 1 2 2L16 21l-3 .5.5-3z"/>'),
+    inbox: SVG('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>'),
+    bookOpen: SVG('<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>'),
+    shieldCheck: SVG('<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>'),
+    flask: SVG('<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>'),
+    library: SVG('<path d="M4 4v16M8 7v13M12 7v13M16 6l4 14"/>'),
+    wrench: SVG('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>'),
+    wallet: SVG('<path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3"/>'),
+    award: SVG('<circle cx="12" cy="8.5" r="5.5"/><path d="M15.2 13.2 16.5 21 12 18.5 7.5 21l1.3-7.8"/>'),
+    chat: SVG('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>'),
+    sun: SVG('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>'),
+    clipCheck: SVG('<rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'),
+    history: SVG('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>'),
+    userPlus: SVG('<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 12.6-5.5M19 15v6M22 18h-6"/>'),
+    bus: SVG('<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3M8 14.5h.01M16 14.5h.01"/>'),
+    archive: SVG('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>'),
+    news: SVG('<path d="M4 20h15a2 2 0 0 0 2-2V5a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v13a2 2 0 0 1-4 0V9h4"/><path d="M11 8h6M11 12h6M11 16h4"/>'),
+    monCheck: SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 10l2 2 4-4"/>'),
+    listCheck: SVG('<path d="m3 6 2 2 3-3M3 13l2 2 3-3M12 6.5h9M12 13.5h9M4 19.5h17"/>'),
+    fileAlert: SVG('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v4M12 18h.01"/>'),
+    arrow: SVG('<path d="M19 12H5M11 18l-6-6 6-6"/>'),
+    vGrid: SVG('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
+    vList: SVG('<rect x="3.5" y="4.5" width="17" height="6" rx="2"/><rect x="3.5" y="13.5" width="17" height="6" rx="2"/>'),
+    vCompact: SVG('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+    reset: SVG('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+    user: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')
+  };
+  /* semantic colour per section (fallback) — em: management/communication · gold: official papers · blue: analysis/budget ·
+     purple: achievement/documentation · orange: safety/maintenance · teal: technical/organisation */
+  var CAT_SEM = { lead: "em", records: "gold", teachers: "teal", students: "em", sched: "teal", committees: "em", plan: "blue", reports: "blue", achieve: "purple", support: "teal" };
+  /* id: [sub-category, colour, icon, short description] — descriptions say only what the tool really does */
+  var META = {
+    letters: ["القرارات والمعاملات", "gold", "filePen", "إنشاء القرارات والخطابات الرسمية بالترويسة."],
+    corresp: ["القرارات والمعاملات", "gold", "inbox", "قيد المعاملات الواردة والصادرة برقم متسلسل."],
+    account: ["القرارات والمعاملات", "gold", "fileAlert", "مساءلة الغياب أو التأخر مع إفادة الموظف."],
+    board: ["التواصل والإعلانات", "em", "megaphone", "إدارة الإعلانات والتعاميم الداخلية للموظفين."],
+    messages: ["التواصل والإعلانات", "em", "chat", "رسائل جاهزة لأولياء الأمور وسجل للتواصل."],
+    newsletter: ["التواصل والإعلانات", "em", "news", "نشرة أسبوعية مصورة لأولياء الأمور."],
+    morning: ["المتابعة والإشراف", "em", "sun", "تنبيهات اليوم والغياب والانتظار والمناوبة."],
+    visitfile: ["المتابعة والإشراف", "purple", "clipCheck", "ملف مرتب لزيارة المشرف أو فريق التقويم."],
+    mfollow: ["المتابعة والإشراف", "blue", "monCheck", "متابعة أسبوعية لتفعيل منصة مدرستي لكل معلم."],
+    noorf: ["المتابعة والإشراف", "blue", "listCheck", "متابعة رصد الدرجات في نور لكل معلم."],
+    transfer: ["شؤون التشغيل", "em", "userPlus", "متابعة القبول والنقل واستكمال المستندات."],
+    tbooks: ["شؤون التشغيل", "em", "bookOpen", "متابعة تسليم الكتب الدراسية وإرجاعها."],
+    bus: ["شؤون التشغيل", "teal", "bus", "طلاب كل حافلة وغيابها اليومي."],
+    lab: ["المرافق والموارد", "teal", "flask", "إدارة التجارب والتجهيزات وطلبات المختبر."],
+    lrc: ["المرافق والموارد", "teal", "library", "تنظيم الحجوزات والإعارة والفهرسة."],
+    budget: ["المرافق والموارد", "blue", "wallet", "تنظيم المخصصات والمصروفات ومستنداتها."],
+    safety: ["السلامة والصيانة", "orange", "shieldCheck", "متابعة وسائل السلامة وتجارب الإخلاء."],
+    assets: ["السلامة والصيانة", "orange", "wrench", "متابعة العهد وطلبات الصيانة حتى الإنجاز."],
+    certs: ["التوثيق والأرشفة", "purple", "award", "إعداد شهادات التقدير وطباعتها دفعة واحدة."],
+    chglog: ["التوثيق والأرشفة", "purple", "history", "توثيق التعديلات والتراجع عن الحذف."],
+    yearend: ["التوثيق والأرشفة", "purple", "archive", "نسخة العام وترفيع الطلاب وبدء عام جديد."]
+  };
+  var SUBS = { lead: ["القرارات والمعاملات", "التواصل والإعلانات", "المتابعة والإشراف", "شؤون التشغيل", "المرافق والموارد", "السلامة والصيانة", "التوثيق والأرشفة"] };
+  function metaOf(x) { return META[x.id] || null; }
+  function semOf(x) { var m = metaOf(x); return (m && m[1]) || CAT_SEM[x.cat] || "em"; }
+  function svcIcon(x) { var m = metaOf(x); return (m && SI[m[2]]) || icon(x.ic); }
+  function shortOf(x) { var m = metaOf(x); return (m && m[3]) || SHORT[x.h] || x.d; }
+  function subOf(x) { var m = metaOf(x); if (m) return m[0]; if (x.cat === "records") return x.kind === "record" ? (x.std || "") : "ملفات وأدوات السجلات"; return ""; }
+  function subsOf(k) {
+    if (SUBS[k]) return SUBS[k];
+    var out = []; inCat(k).forEach(function (x) { var s = subOf(x); if (s && out.indexOf(s) < 0) out.push(s); });
+    return out.length > 1 ? out : [];
+  }
+
   /* ---- 16h) Hub pages: #hub (all sections), #hub-<section>, #hub-mine (favourites + recent) ---- */
   function crumbs(list) {
     return '<nav class="srx-bc" aria-label="مسار التنقل"><a href="#">الرئيسية</a>' + list.map(function (c, i) {
@@ -405,9 +476,11 @@
     }).join("") + "</nav>";
   }
   function svcCard(x) {
-    return '<a class="srx-svc" ' + linkAttrs(x) + ">" + itemIcon(x) + '<span class="srx-tx"><b>' + esc(x.t) + (forRole(x) ? '<span class="srx-badge">لدورك</span>' : "") + "</b><small>" + esc(x.d) + "</small></span></a>" + favStar(x);
+    return '<article class="srx-sc s-' + semOf(x) + '"><a class="srx-sc-a" ' + linkAttrs(x) + '>' +
+      '<span class="srx-sc-ic">' + svcIcon(x) + '</span><span class="srx-sc-tx"><b>' + esc(x.t) + '</b><small>' + esc(shortOf(x)) + '</small></span>' +
+      '<span class="srx-sc-go"><span class="t">فتح الخدمة</span>' + SI.arrow + '</span></a>' + favStar(x) + '</article>';
   }
-  function svcGrid(items) { return '<div class="srx-sgrid">' + items.map(function (x) { return '<div style="position:relative;display:grid">' + svcCard(x) + "</div>"; }).join("") + "</div>"; }
+  function svcGrid(items) { return '<div class="srx-cgrid">' + items.map(svcCard).join("") + "</div>"; }
   function filterBox(ph) { return '<div class="srx-tools"><div class="srx-fieldw">' + UI.search + '<input class="srx-field" type="search" id="srxHubQ" placeholder="' + ph + '" autocomplete="off" aria-label="' + ph + '"></div><span class="srx-count" id="srxHubN" role="status"></span></div>'; }
   function ordered(items) { return items.slice().sort(function (a, b) { return (forRole(b) ? 1 : 0) - (forRole(a) ? 1 : 0); }); }
   function hubBody(k, q) {
@@ -434,6 +507,125 @@
     }
     return svcGrid(items);
   }
+
+  /* ---- 16h1) Section pages: header with art, filters (all · my role · favourites · recent), sub-categories, sort, three views ---- */
+  var HS = { k: null, f: "all", sub: "", q: "" };
+  function pref(k, d, ok) { try { var v = localStorage.getItem("sr-x-" + k); return ok.indexOf(v) >= 0 ? v : d; } catch (e) { return d; } }
+  function setPref(k, v) { try { localStorage.setItem("sr-x-" + k, v); } catch (e) {} }
+  function hubView() { return pref("hubview", "grid", ["grid", "list", "compact"]); }
+  function hubSort() { return pref("hubsort", "def", ["def", "name", "recent", "fav"]); }
+  function cardProto() {
+    var m = /[?&]cards=([abcm])/.exec(location.search); if (m) setPref("cardproto", m[1]);
+    return pref("cardproto", "m", ["a", "b", "c", "m"]);
+  }
+  function recentHashes() { return jget(REC_KEY).map(function (x) { return x.h; }); }
+  function secArt(c) {
+    var ic = icon(c.ic).replace("<svg ", '<svg x="208" y="34" width="72" height="72" ');
+    return '<svg class="srx-sh-art" viewBox="0 0 340 140" preserveAspectRatio="xMinYMid slice" aria-hidden="true" focusable="false">' +
+      '<defs><pattern id="srxStar8" width="34" height="34" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width=".8">' +
+      '<rect x="10" y="10" width="14" height="14"/><rect x="10" y="10" width="14" height="14" transform="rotate(45 17 17)"/></g></pattern>' +
+      '<linearGradient id="srxFade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<mask id="srxMask"><rect width="340" height="140" fill="url(#srxFade)"/></mask></defs>' +
+      '<rect width="340" height="140" fill="url(#srxStar8)" mask="url(#srxMask)" opacity=".28"/>' +
+      '<circle cx="244" cy="70" r="58" class="ring"/><circle cx="244" cy="70" r="46" class="disc"/>' + ic + "</svg>";
+  }
+  function secHead(k, c) {
+    var n = inCat(k).length, subs = subsOf(k);
+    return '<header class="srx-sh s-' + (CAT_SEM[k] || "em") + '"><span class="srx-sh-ic">' + icon(c.ic) + '</span><div class="srx-sh-tx"><h1>' + c.t + "</h1><p>" + c.d + "</p>" +
+      '<div class="srx-sh-n"><span>' + catCount(k) + "</span>" + (subs.length ? "<span>" + AR(subs.length) + " تصنيفات فرعية</span>" : "") + "</div></div>" + secArt(c) + "</header>";
+  }
+  function chip(f, label, n, ic) {
+    return '<button type="button" class="srx-chip2" data-hf="' + f + '" aria-pressed="' + (HS.f === f) + '">' + (ic || "") + "<span>" + label + "</span>" + (n == null ? "" : '<span class="n">' + AR(n) + "</span>") + "</button>";
+  }
+  function hubBar(k) {
+    var all = inCat(k), rh = recentHashes(), hasRole = role() && role() !== "all";
+    var nRole = hasRole ? all.filter(forRole).length : null, nFav = all.filter(function (x) { return isFav(x.h); }).length,
+        nRec = all.filter(function (x) { return rh.indexOf(x.h) >= 0; }).length, v = hubView(), so = hubSort();
+    var subs = subsOf(k);
+    var search = '<div class="srx-fieldw srx-tbq">' + UI.search + '<input class="srx-field" type="search" id="srxHubQ" value="' + esc(HS.q) + '" placeholder="ابحث في خدمات القسم…" autocomplete="off" aria-label="ابحث في خدمات القسم"></div>';
+    return '<div class="srx-tb"><div class="srx-tb-r" role="group" aria-label="تصفية الخدمات">' +
+      chip("all", "جميع الخدمات", all.length, UI.grid) + chip("role", "المناسبة لدوري", nRole, SI.user) + chip("fav", "المفضلة", nFav, UI.star) + chip("recent", "المستخدمة مؤخرًا", nRec, UI.clock) + "</div>" +
+      '<div class="srx-tb-l"><label class="srx-selw"><span class="srx-vh">ترتيب الخدمات</span><select class="srx-sel" id="srxSort" title="ترتيب الخدمات">' +
+      [["def", "الترتيب الافتراضي"], ["name", "حسب الاسم"], ["recent", "آخر استخدام"], ["fav", "المفضلة أولًا"]].map(function (o) { return '<option value="' + o[0] + '"' + (so === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
+      '</select></label><div class="srx-views" role="group" aria-label="طريقة العرض">' +
+      [["grid", "البطاقات", SI.vGrid], ["list", "القائمة", SI.vList], ["compact", "العرض المدمج", SI.vCompact]].map(function (o) { return '<button type="button" data-hview="' + o[0] + '" aria-pressed="' + (v === o[0]) + '" aria-label="' + o[1] + '" title="' + o[1] + '">' + o[2] + "</button>"; }).join("") +
+      "</div></div></div>" +
+      '<div class="srx-tb2">' + (subs.length ? '<div class="srx-subs" role="group" aria-label="التصنيفات الفرعية"><button type="button" class="srx-chip3" data-hsub="" aria-pressed="' + !HS.sub + '">كل التصنيفات</button>' +
+        subs.map(function (t) { var n = all.filter(function (x) { return subOf(x) === t; }).length; return '<button type="button" class="srx-chip3" data-hsub="' + esc(t) + '" aria-pressed="' + (HS.sub === t) + '">' + esc(t) + ' <span class="n">' + AR(n) + "</span></button>"; }).join("") + "</div>" : '<div class="srx-subs"></div>') + search + "</div>" +
+      '<div class="srx-resbar"><span id="srxHubN" role="status" aria-live="polite"></span><button type="button" class="srx-link" data-hreset hidden>' + SI.reset + "إعادة ضبط التصفية</button></div>";
+  }
+  function protoBar() {
+    var p = cardProto();
+    return '<div class="srx-proto" role="group" aria-label="معاينة نماذج البطاقات"><b>معاينة للاعتماد — نموذج البطاقات:</b>' +
+      [["a", "A مؤسسية فاخرة"], ["b", "B إبداعية ذكية"], ["c", "C عربية بسيطة"], ["m", "المقترح: دمج A وB ببساطة C"]].map(function (o) {
+        return '<button type="button" data-hproto="' + o[0] + '" aria-pressed="' + (p === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
+  }
+  function catList(k) {
+    var items = inCat(k), rh = recentHashes(), so = hubSort();
+    if (HS.f === "role") items = items.filter(forRole);
+    else if (HS.f === "fav") items = items.filter(function (x) { return isFav(x.h); });
+    else if (HS.f === "recent") items = items.filter(function (x) { return rh.indexOf(x.h) >= 0; });
+    if (HS.sub) items = items.filter(function (x) { return subOf(x) === HS.sub; });
+    if (HS.q) { var ws = words(HS.q); items = items.filter(function (x) { return scoreOf(x, ws) > 0; }); }
+    var idx = function (x) { var i = rh.indexOf(x.h); return i < 0 ? 999 : i; };
+    if (so === "name") items.sort(function (a, b) { return a.t.localeCompare(b.t, "ar"); });
+    else if (so === "recent" || (so === "def" && HS.f === "recent")) items.sort(function (a, b) { return idx(a) - idx(b); });
+    else if (so === "fav") items.sort(function (a, b) { return (isFav(b.h) ? 1 : 0) - (isFav(a.h) ? 1 : 0); });
+    else items = ordered(items);
+    return items;
+  }
+  function catBody(k) {
+    var items = catList(k);
+    if (!items.length) {
+      var msg = HS.q ? "لا توجد نتائج لـ«" + esc(HS.q) + "» بالتصفية الحالية." :
+        HS.f === "fav" ? "لم تضف خدمات من هذا القسم إلى المفضلة بعد. اضغط النجمة في أي بطاقة لتجدها هنا." :
+        HS.f === "recent" ? "لم تفتح خدمات من هذا القسم بعد. ستظهر هنا آخر الخدمات التي تستخدمها." :
+        HS.f === "role" ? "لا توجد خدمات مقترحة لدورك في هذا القسم. كل الخدمات تبقى متاحة في «جميع الخدمات»." : "لا توجد خدمات بهذه التصفية.";
+      return '<div class="srx-emptybox"><span class="srx-sh-ic">' + (HS.f === "fav" ? UI.star : HS.f === "recent" ? UI.clock : UI.search) + "</span><p>" + msg + "</p>" +
+        '<div class="row"><button type="button" class="srx-btn sm" data-hreset>عرض جميع خدمات القسم</button>' +
+        (HS.q ? '<button type="button" class="srx-btn sm ghost" data-srxfind="' + esc(HS.q) + '">ابحث عن «' + esc(HS.q) + "» في كل الصفحات</button>" : "") + "</div></div>";
+    }
+    var subs = subsOf(k);
+    if (subs.length && !HS.sub && !HS.q && HS.f === "all" && hubSort() === "def") {
+      return subs.map(function (t) {
+        var g = items.filter(function (x) { return subOf(x) === t; });
+        return g.length ? '<section class="srx-grp"><h2>' + esc(t) + " <small>" + cnt(g.length, k === "records" && g[0].kind === "record" ? RECS : SVC) + "</small></h2>" + svcGrid(g) + "</section>" : "";
+      }).join("");
+    }
+    return svcGrid(items);
+  }
+  function paintCat(k, bar) {
+    var page = document.getElementById("srxHub"); if (!page) return;
+    if (bar) { var b = document.getElementById("srxHubBar"), had = document.activeElement && document.activeElement.id; b.innerHTML = hubBar(k); if (had) { var e = document.getElementById(had); if (e) { e.focus(); if (e.setSelectionRange) try { e.setSelectionRange(e.value.length, e.value.length); } catch (x) {} } } }
+    var body = document.getElementById("srxHubBody"); body.innerHTML = catBody(k);
+    body.className = "srx-cards v-" + hubView();
+    page.className = page.className.replace(/\bcards-\w\b/g, "").trim() + " cards-" + cardProto();
+    var n = body.querySelectorAll(".srx-sc").length, ch = HS.f !== "all" || HS.sub || HS.q;
+    document.getElementById("srxHubN").textContent = ch ? "تُعرض " + cnt(n, SVC) + " من " + AR(inCat(k).length) : cnt(n, k === "records" ? RECS : SVC);
+    var r = page.querySelector(".srx-resbar [data-hreset]"); if (r) r.hidden = !ch;
+  }
+  function bindCat(k) {
+    var page = document.getElementById("srxHub");
+    page.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-hf],[data-hsub],[data-hview],[data-hproto],[data-hreset],[data-srxstar]"); if (!t) return;
+      if (t.hasAttribute("data-hf")) {
+        var f = t.getAttribute("data-hf");
+        if (f === "role" && !(role() && role() !== "all")) { toast("اختر دورك في المدرسة أولًا، ثم تظهر الخدمات المناسبة له"); openSettings(); return; }
+        HS.f = HS.f === f && f !== "all" ? "all" : f; paintCat(k, true);
+      } else if (t.hasAttribute("data-hsub")) { HS.sub = t.getAttribute("data-hsub"); paintCat(k, true); }
+      else if (t.hasAttribute("data-hview")) { setPref("hubview", t.getAttribute("data-hview")); paintCat(k, true); }
+      else if (t.hasAttribute("data-hproto")) { setPref("cardproto", t.getAttribute("data-hproto")); [].forEach.call(page.querySelectorAll("[data-hproto]"), function (b) { b.setAttribute("aria-pressed", b === t); }); paintCat(k); }
+      else if (t.hasAttribute("data-hreset")) { HS.f = "all"; HS.sub = ""; HS.q = ""; paintCat(k, true); }
+      else if (t.classList.contains("srx-star")) {
+        t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
+        setTimeout(function () { if (HS.f === "fav" || hubSort() === "fav") paintCat(k, true); else { var bar = document.getElementById("srxHubBar"); var keep = HS; bar.innerHTML = hubBar(k); var n = page.querySelector(".srx-resbar [data-hreset]"); if (n) n.hidden = !(keep.f !== "all" || keep.sub || keep.q); paintCount(k); } }, 0);
+      }
+    });
+    page.addEventListener("input", function (e) { if (e.target.id === "srxHubQ") { HS.q = e.target.value.trim(); paintCat(k); } });
+    page.addEventListener("change", function (e) { if (e.target.id === "srxSort") { setPref("hubsort", e.target.value); paintCat(k, true); } });
+  }
+  function paintCount(k) { var body = document.getElementById("srxHubBody"), n = body.querySelectorAll(".srx-sc").length, ch = HS.f !== "all" || HS.sub || HS.q; document.getElementById("srxHubN").textContent = ch ? "تُعرض " + cnt(n, SVC) + " من " + AR(inCat(k).length) : cnt(n, k === "records" ? RECS : SVC); }
+
   function hubPage() {
     var m = /^#hub(?:-([\w]+))?$/.exec(location.hash || ""); if (!m) return;
     var k = m[1] || "", v = document.querySelector("main#view"); if (!v) return;
@@ -446,20 +638,27 @@
       html = crumbs([["المفضلة وآخر استخدام"]]) + '<header class="srx-ph"><span class="srx-ic t3">' + UI.starOn + '</span><div><h1>المفضلة وآخر استخدام</h1><p>ثبّت الخدمات المهمة لتظهر في القائمة الجانبية، وارجع بسرعة إلى ما فتحته مؤخرًا. لا يُحفظ هنا إلا أسماء الخدمات، ولا شيء من بيانات الطلاب.</p></div></header>' +
         '<div id="srxMine" data-full="1">' + mineLists(true) + "</div>";
     } else if (k && !c) { location.hash = "#hub"; return; }
+    else if (k) {
+      if (HS.k !== k) HS = { k: k, f: "all", sub: "", q: "" };
+      document.title = c.t + " · السجلات المدرسية";
+      html = crumbs([["مركز الخدمات", "#hub"], [c.t]]) + protoBar() + secHead(k, c) + '<div id="srxHubBar">' + hubBar(k) + '</div><div id="srxHubBody" class="srx-cards"></div>';
+    }
     else {
-      var total = k ? inCat(k).length : registry().length;
-      document.title = (c ? c.t : "مركز الخدمات") + " · السجلات المدرسية";
-      html = crumbs(c ? [["مركز الخدمات", "#hub"], [c.t]] : [["مركز الخدمات"]]) +
-        '<header class="srx-ph"><span class="srx-ic t' + (c ? c.tone : 1) + '">' + icon(c ? c.ic : "grid") + "</span><div><h1>" + (c ? c.t : "مركز الخدمات") + "</h1><p>" +
-        (c ? c.d + " · " + catCount(k) : cnt(registry().filter(function (x) { return x.kind !== "record"; }).length, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة في عشرة أقسام حسب طبيعة العمل المدرسي." + (role() && role() !== "all" ? " الخدمات المناسبة لدورك تظهر أولًا، وكل شيء يبقى متاحًا." : "")) + "</p></div></header>" +
-        filterBox(c ? "صفِّ خدمات " + c.t + "…" : "ابحث في كل الخدمات والسجلات…") + '<div id="srxHubBody">' + hubBody(k, "") + "</div>";
+      document.title = "مركز الخدمات · السجلات المدرسية";
+      html = crumbs([["مركز الخدمات"]]) +
+        '<header class="srx-ph"><span class="srx-ic t1">' + icon("grid") + "</span><div><h1>مركز الخدمات</h1><p>" +
+        cnt(registry().filter(function (x) { return x.kind !== "record"; }).length, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة في عشرة أقسام حسب طبيعة العمل المدرسي." + (role() && role() !== "all" ? " الخدمات المناسبة لدورك تظهر أولًا، وكل شيء يبقى متاحًا." : "") + "</p></div></header>" +
+        filterBox("ابحث في كل الخدمات والسجلات…") + '<div id="srxHubBody" class="srx-cards v-grid">' + hubBody("", "") + "</div>";
     }
     v.innerHTML = '<div class="wrap srx-page" id="srxHub" data-k="' + k + '" data-srx-free>' + html + "</div>";
-    var q = document.getElementById("srxHubQ");
-    if (q) q.addEventListener("input", function () {
-      var b = document.getElementById("srxHubBody"); b.innerHTML = hubBody(k, q.value.trim());
-      var n = b.querySelectorAll(".srx-svc").length; document.getElementById("srxHubN").textContent = q.value.trim() ? cnt(n, RES) : "";
-    });
+    if (k && k !== "mine") { bindCat(k); paintCat(k); }
+    else {
+      var q = document.getElementById("srxHubQ");
+      if (q) q.addEventListener("input", function () {
+        var b = document.getElementById("srxHubBody"); b.innerHTML = hubBody(k, q.value.trim());
+        var n = b.querySelectorAll(".srx-sc").length; document.getElementById("srxHubN").textContent = q.value.trim() ? cnt(n, RES) : "";
+      });
+    }
     paintShell();
   }
 
