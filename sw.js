@@ -6,7 +6,7 @@ const C='sr-app-v2';
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 const assets=()=>fetch('./assets.json',{cache:'no-store'}).then(r=>r.json());
 self.addEventListener('install',e=>{e.waitUntil(
-  assets().then(a=>caches.open(C).then(c=>c.addAll(CORE.concat('./'+a.app).concat(a.extras?['./'+a.extras]:[]))))
+  assets().then(a=>caches.open(C).then(c=>c.addAll(CORE.concat('./'+a.app).concat(a.extras?['./'+a.extras]:[]).concat(a.shell?['./'+a.shell]:[]))))
   .catch(()=>caches.open(C).then(c=>c.addAll(CORE)))
   .then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(
@@ -15,7 +15,7 @@ self.addEventListener('activate',e=>{e.waitUntil(
   .then(()=>self.clients.claim())
   .then(()=>assets()).then(a=>caches.open(C).then(c=>
     /* drop superseded app/extras bundles, then fill in any missing images */
-    c.keys().then(ks=>Promise.all(ks.filter(k=>{const n=new URL(k.url).pathname.split('/').pop();return /^((app|extras|jsqr|view)\.[0-9a-f]{10}\.js|(site|view)\.[0-9a-f]{10}\.css|sr-icons\.[0-9a-f]{10}\.woff)$/.test(n)&&n!==a.app&&n!==a.extras&&(a.more||[]).indexOf(n)<0}).map(k=>c.delete(k))))
+    c.keys().then(ks=>Promise.all(ks.filter(k=>{const n=new URL(k.url).pathname.split('/').pop();return /^((app|extras|jsqr|view)\.[0-9a-f]{10}\.js|(site|view|shell)\.[0-9a-f]{10}\.css|sr-icons\.[0-9a-f]{10}\.woff)$/.test(n)&&n!==a.app&&n!==a.extras&&n!==a.shell&&(a.more||[]).indexOf(n)<0}).map(k=>c.delete(k))))
     .then(()=>Promise.all(a.img.concat(a.more||[]).map(p=>c.match(p).then(m=>m||c.add(p).catch(()=>{})))))))
   .catch(()=>{}));});
 self.addEventListener('fetch',e=>{

@@ -82,12 +82,9 @@
     ".srx-box{background:var(--sheet,#fff);color:var(--ink,#14211f);border-radius:18px;max-width:720px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px;box-shadow:0 20px 60px #0006}",
     ".srx-box h2{margin:0 0 6px;font-size:20px}.srx-box p.srx-sub{margin:0 0 14px;opacity:.75;font-size:14px;line-height:1.7}",
     ".srx-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}",
-    ".srx-ws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:6px 0 18px}.srx-wscol{min-width:0;background:var(--sheet);border:1px solid var(--rule-soft);border-radius:18px;padding:14px 16px;box-shadow:0 1px 2px #16302f0d,0 8px 24px #16302f08}.srx-wscol h2{font-size:16px;margin:0 0 8px;color:var(--ink)}.srx-wscol ul{list-style:none;margin:0;padding:0}.srx-wscol li a{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:10px;color:var(--ink);text-decoration:none;min-height:40px}.srx-wscol li a:hover{background:var(--auto-bg)}.srx-wscol li a span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srx-wscol li small{color:var(--ink-soft);font-size:12px;white-space:nowrap}.srx-ws-empty{margin:4px 0;color:var(--ink-soft);font-size:14px;line-height:1.8}",
-    ".srx-bento{margin:0 0 20px}.srx-bhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}.srx-bhead h2{font-size:20px;margin:0;color:var(--ink)}.srx-bhead a{color:var(--brand);font-weight:600;text-decoration:none;font-size:14px}.srx-bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.srx-tile{background:var(--sheet);border:1px solid var(--rule-soft);border-radius:18px;box-shadow:0 1px 2px #16302f0d,0 8px 24px #16302f08;display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease}.srx-tile:hover{transform:translateY(-2px);box-shadow:0 2px 4px #16302f12,0 14px 30px #16302f12}.srx-tile.big{grid-column:span 2;background:linear-gradient(150deg,#0e5c55,#17776d);border-color:transparent;color:#fff}.srx-tmain{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:16px 16px 10px;flex:1;color:inherit;text-decoration:none;border-radius:18px}.srx-tmain:focus-visible{outline:3px solid var(--hi);outline-offset:2px}.srx-tmain .ic{font-size:26px;line-height:1}.srx-tmain b{font-size:17px;margin-top:6px}.srx-tmain .d{font-size:13.5px;line-height:1.7;color:var(--ink-soft)}.srx-tile.big .srx-tmain{justify-content:center;padding:20px 22px}.srx-tile.big .ic{font-size:40px}.srx-tile.big b{font-size:24px}.srx-tile.big .d{color:#ffffffd9;font-size:15px}.srx-tsub{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 14px}.srx-tsub a{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--auto-bg);color:var(--brand);text-decoration:none}.srx-tsub a:hover{background:#d3e9e4}",
-    "@media(max-width:860px){.srx-bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.srx-ws{grid-template-columns:minmax(0,1fr)}.srx-tmain{padding:14px 14px 8px}.srx-tile.big .srx-tmain{padding:18px}}",
     ".srx-favbtn.on{background:var(--hi);border-color:#e7c76a;color:#5b4520}",
     ".srx-task{background:var(--auto-bg);border:1px solid #cfe5e0;border-radius:16px;padding:12px 14px;margin:10px 0 16px}.srx-task h2{font-size:16px;margin:0 0 8px;color:var(--brand)}.srx-task div{display:flex;flex-wrap:wrap;gap:8px}.srx-task a{background:var(--sheet);border:1px solid var(--rule-soft);border-radius:999px;padding:6px 14px;color:var(--ink);text-decoration:none;font-weight:600}.srx-task a:hover{border-color:var(--brand)}.srx-favlist{list-style:none;margin:0 0 6px;padding:0}.srx-favlist a{display:block;padding:10px 8px;border-bottom:1px solid var(--rule-soft);color:var(--ink);text-decoration:none}",
-    ".srx-tab{display:none}@media(max-width:760px){.srx-tab{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;inset:auto 0 0 0;z-index:60;background:#fffffff2;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--rule);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.srx-tab a,.srx-tab button{all:unset;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;font-size:11.5px;color:var(--ink-soft);border-radius:12px;cursor:pointer;min-height:44px;justify-content:center}.srx-tab span{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.75}.srx-tab .on{color:var(--brand);font-weight:700;background:var(--auto-bg)}.srx-tab .on span{filter:none;opacity:1}body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#readBtn,.readbtn{bottom:calc(76px + env(safe-area-inset-bottom))!important}#srxMic{bottom:calc(76px + env(safe-area-inset-bottom))!important}.toast{bottom:calc(80px + env(safe-area-inset-bottom))!important}}@media print{.srx-tab,.srx-ws,.srx-bento,.srx-task,.srx-favbtn{display:none!important}}",
+    "@media print{.srx-task,.srx-favbtn{display:none!important}}",
     ".srx-licbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:7px 14px;background:#f4efe3;color:#5b4520;font-size:14px;border-bottom:1px solid #e6dcc4}.srx-licbar button{font:inherit;font-size:13px;border:1px solid #a0712b;background:#fff;color:#7a5418;border-radius:999px;padding:3px 14px;cursor:pointer}.srx-licbar.is-locked{background:#fbeae6;color:#7d2f22;border-color:#efc9c0}.srx-licbar.is-locked button{background:#0E5C55;border-color:#0E5C55;color:#fff}",
     "@media print{body.srx-locked>*{display:none!important}body.srx-locked:before{content:'البرنامج للاطلاع فقط حتى تفعيل الاشتراك';display:block;padding:40px;font-size:20px;text-align:center}}",
     ".srx-steps{margin:0 0 12px;padding-inline-start:22px;line-height:1.9;font-size:15px}.srx-steps li{margin-bottom:4px}a.srx-btn{text-decoration:none;display:inline-flex;align-items:center}",
@@ -1275,7 +1272,7 @@
     if (el.closest(".srx-ov, #srxLicBar")) return true;
     if (el.closest("a[href]") && !el.closest("a[download], a[data-srx]")) return true;
     if (el.closest('[data-srx="lic"], [data-srx="install"], [data-srx="update"]')) return true;
-    if (el.closest("#srxFav, #srxTab, .srx-ws, .srx-bento, .srx-task")) return true;
+    if (el.closest("[data-srx-free], #srxFav, .srx-task")) return true;
     if (el.closest("nav, [role=tablist], .tabs, .tabs2, .srx-speakers")) return true;
     if (el.closest('input[type="search"]')) return true;
     var b = el.closest("button"); if (b && /إعدادات القراءة|التنبيهات|القائمة|إغلاق|السابق|التالي|نزّل نسخة|تنزيل نسخة|تنزيل النسخة/.test((b.getAttribute("aria-label") || "") + b.textContent)) return true;
@@ -1327,19 +1324,14 @@
     return t.replace(/\s+/g, " ").trim().slice(0, 70);
   }
   var NOT_PAGES = /^#(find|tools|backup|mypin)$/;
-  function trackRecent() {
-    var h = baseHash(); if (!h || NOT_PAGES.test(h)) return;
-    var t = pageTitle(); if (!t) return;
-    var r = jget(REC_KEY).filter(function (x) { return x.h !== h; });
-    r.unshift({ h: h, t: t, at: Date.now() }); jset(REC_KEY, r.slice(0, 8));
+  function trackRecent() {   /* only the service's own name is kept, never page content (e.g. a student's name) */
+    var h = baseHash(); if (!h || NOT_PAGES.test(h) || /^#hub/.test(h)) return;
+    var x = byHash(h); if (!x) return;
+    var r = jget(REC_KEY).filter(function (y) { return y.h !== h; });
+    r.unshift({ h: h, t: x.t, at: Date.now() }); jset(REC_KEY, r.slice(0, 12));
   }
   function isFav(h) { return jget(FAV_KEY).some(function (x) { return x.h === h; }); }
-  function toggleFav() {
-    var h = baseHash(); if (!h) return;
-    var f = jget(FAV_KEY), on = isFav(h);
-    f = on ? f.filter(function (x) { return x.h !== h; }) : [{ h: h, t: pageTitle() }].concat(f);
-    jset(FAV_KEY, f.slice(0, 24)); paintFav(); toast(on ? "أُزيل من المفضلة" : "⭐ أُضيف إلى المفضلة في الصفحة الرئيسية");
-  }
+  function toggleFav() { var h = baseHash(); if (h) setFav(h, !isFav(h)); }
   function paintFav() {
     var b = document.getElementById("srxFav"); if (!b) return;
     var on = isFav(baseHash());
@@ -1358,41 +1350,6 @@
     var h = Math.round(m / 60); if (h < 24) return "قبل " + AR(h) + " س";
     var d = Math.round(h / 24); return d === 1 ? "أمس" : "قبل " + AR(d) + " أيام";
   }
-  function wsList(items, empty, withTime) {
-    if (!items.length) return '<p class="srx-ws-empty">' + empty + "</p>";
-    return "<ul>" + items.slice(0, 6).map(function (x) {
-      return '<li><a href="' + esc(x.h) + '"><span class="ic" aria-hidden="true">' + (/^#r-/.test(x.h) ? "📄" : "🧰") + "</span><span>" + esc(x.t) + "</span>" +
-        (withTime ? "<small>" + ago(x.at) + "</small>" : "") + "</a></li>";
-    }).join("") + "</ul>";
-  }
-  var TILES = [
-    ["records", "📚", "السجلات والنماذج", "٥٦ سجلًا بترويسة مدرستك والتاريخ الهجري، تُعبَّأ وتُطبع وتُنزَّل Word وExcel وPDF.", "", "big"],
-    ["#timetable", "🗓️", "الجداول المدرسية", "الحصص والانتظار والمناوبة", [["#cover", "الانتظار"], ["#duty", "المناوبة"]]],
-    ["#attendance", "✅", "الحضور والغياب", "الغياب والتأخر وبطاقات الطلاب", [["#staffatt", "الموظفون"], ["#permits", "الاستئذان"]]],
-    ["#committees", "👥", "اللجان والاجتماعات", "تشكيل اللجان ومحاضرها", [["#minutes", "المحاضر"], ["#letters", "القرارات"]]],
-    ["#portfolio", "🏅", "الإنجاز والشواهد", "ملف الإنجاز ومكتبة الشواهد", [["#evidence", "الشواهد"], ["#visitfile", "الزيارة الإشرافية"]]],
-    ["#students", "🎒", "الطلاب والفصول", "بيانات الطلاب وملف كل طالب", [["#stu360", "ملف الطالب"], ["#behavior", "السلوك"]]],
-    ["#reports", "📊", "التقارير والمؤشرات", "تحليل التقارير ومؤشرات الأداء", [["#kpi", "المؤشرات"], ["#monthly", "التقرير الشهري"]]]
-  ];
-  function tile(t) {
-    var head = '<span class="ic" aria-hidden="true">' + t[1] + "</span><b>" + t[2] + "</b><span class=\"d\">" + t[3] + "</span>";
-    var main = t[0] === "records" ? '<button type="button" class="srx-tmain" data-srxgo="records">' + head + "</button>" : '<a class="srx-tmain" href="' + t[0] + '">' + head + "</a>";
-    var subs = t[4] && t[4].length ? '<span class="srx-tsub">' + t[4].map(function (s) { return '<a href="' + s[0] + '">' + s[1] + "</a>"; }).join("") + "</span>" : "";
-    return '<div class="srx-tile' + (t[5] ? " " + t[5] : "") + '">' + main + subs + "</div>";
-  }
-  function homeWorkspace() {
-    if (location.hash && location.hash !== "#") return;
-    var intro = document.querySelector("main#view > .wrap > .intro");
-    if (!intro || document.getElementById("srxWs")) return;
-    var fav = jget(FAV_KEY), rec = jget(REC_KEY);
-    intro.insertAdjacentHTML("afterend",
-      '<section class="srx-ws" id="srxWs" aria-label="مساحة عملي">' +
-      '<div class="srx-wscol"><h2>⭐ المفضلة</h2>' + wsList(fav, "اضغط «☆ أضف إلى المفضلة» أعلى أي سجل أو أداة لتجده هنا دائمًا.") + "</div>" +
-      '<div class="srx-wscol"><h2>🕘 أكمل من حيث توقفت</h2>' + wsList(rec, "ستظهر هنا آخر السجلات والأدوات التي فتحتها.", true) + "</div></section>" +
-      '<section class="srx-bento" id="srxBento"><div class="srx-bhead"><h2>ماذا تريد أن تنجز اليوم؟</h2><a href="#tools">كل الخدمات ←</a></div>' +
-      '<div class="srx-bgrid">' + TILES.map(tile).join("") + "</div></section>");
-  }
-
   /* Task search: "أريد إعداد اجتماع" finds the meetings tools even when no page contains the whole phrase. */
   var TOOLS = [
     ["#minutes", "محاضر الاجتماعات", "اجتماع اجتماعات محضر محاضر جدول اعمال"], ["#cover", "جدول الانتظار وحصص الانتظار", "انتظار احتياط بديل حصه غياب معلم"],
@@ -1449,45 +1406,15 @@
       m.map(function (t) { return '<a href="' + t[0] + '">' + esc(t[1]) + "</a>"; }).join("") + "</div></section>");
   }
 
-  /* Phone tab bar: home, services, favourites, search. */
-  function tabBar() {
-    if (document.getElementById("srxTab")) return paintTab();
-    document.body.insertAdjacentHTML("beforeend", '<nav class="srx-tab" id="srxTab" aria-label="التنقل السريع">' +
-      '<a href="#" data-t="home"><span aria-hidden="true">🏠</span>الرئيسية</a><a href="#tools" data-t="tools"><span aria-hidden="true">🧰</span>الخدمات</a>' +
-      '<button type="button" data-t="fav"><span aria-hidden="true">⭐</span>المفضلة</button><button type="button" data-t="find"><span aria-hidden="true">🔍</span>بحث</button></nav>');
-    paintTab();
-  }
-  function paintTab() {
-    var h = location.hash || "#", cur = h === "#" ? "home" : h === "#tools" ? "tools" : /^#find/.test(h) ? "find" : "";
-    [].forEach.call(document.querySelectorAll("#srxTab [data-t]"), function (a) { a.classList.toggle("on", a.getAttribute("data-t") === cur); if (a.getAttribute("data-t") === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  }
-  function focusSearch() { var q = document.getElementById("q"); if (!q) return; scrollTo({ top: 0, behavior: "smooth" }); setTimeout(function () { q.focus(); q.select && q.select(); }, 250); }
-  function openFavs() {
-    var f = jget(FAV_KEY);
-    modal('<h2>⭐ المفضلة</h2>' + (f.length ? '<ul class="srx-favlist">' + f.map(function (x) { return '<li><a href="' + esc(x.h) + '" data-close>' + (/^#r-/.test(x.h) ? "📄 " : "🧰 ") + esc(x.t) + "</a></li>"; }).join("") + "</ul>"
-      : '<p class="srx-sub">لا يوجد شيء في المفضلة بعد. اضغط «☆ أضف إلى المفضلة» أعلى أي سجل أو أداة.</p>') + '<div class="srx-row"><button class="srx-btn" data-close>إغلاق</button></div>');
-  }
-  document.addEventListener("click", function (e) {
-    if (e.target.closest("#srxFav")) { toggleFav(); return; }
-    var t = e.target.closest("#srxTab [data-t]");
-    if (t && t.getAttribute("data-t") === "fav") { openFavs(); return; }
-    if (t && t.getAttribute("data-t") === "find") { focusSearch(); return; }
-    if (e.target.closest('[data-srxgo="records"]')) {
-      var f = document.querySelector("section.finder"); if (f) { f.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { var i = document.getElementById("fq"); if (i) i.focus({ preventScroll: true }); }, 400); }
-    }
-  });
-  addEventListener("keydown", function (e) {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^k$/i.test(e.key)) { e.preventDefault(); focusSearch(); }
-  });
-  function searchHint() {
-    var q = document.getElementById("q"); if (!q || q.getAttribute("data-srxk")) return;
-    q.setAttribute("data-srxk", "1");
-    q.placeholder = "ابحث عن سجل أو أداة، أو اكتب ما تريد إنجازه… (" + (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K") + ")";
-  }
+  document.addEventListener("click", function (e) { if (e.target.closest("#srxFav")) toggleFav(); });
+
   var recTimer;
   addEventListener("hashchange", function () { clearTimeout(recTimer); recTimer = setTimeout(trackRecent, 900); });
-  setTimeout(trackRecent, 1500);
-  function workspaceInject() { try { searchHint(); homeWorkspace(); favButton(); findSuggest(); tabBar(); } catch (e) {} }
+  setTimeout(function () { trackRecent(); }, 1500);
+
+/*__SHELL__*/
+
+  function workspaceInject() { try { shellInject(); favButton(); findSuggest(); } catch (e) { if (window.console) console.error(e); } }
 
   /* ---------- injection into the app's pages ---------- */
   var ICON = { update: "🔄", lic: "🔑", install: "💻", tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
