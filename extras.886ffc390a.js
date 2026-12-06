@@ -1468,7 +1468,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     { k: "support", t: "الأدوات المساندة", s: "الأدوات المساندة", d: "النسخ الاحتياطي والمساعدة والتحفيز والأنشطة المدرسية", ic: "wand", tone: 5 }
   ];
   var CAT_OF = {};
-  [["lead", "morning visitfile mfollow letters corresp account certs budget noorf chglog yearend safety assets transfer bus tbooks board messages newsletter lab lrc ask"],
+  [["lead", "tasks morning visitfile mfollow letters corresp account certs budget noorf chglog yearend safety assets transfer bus tbooks board messages newsletter lab lrc ask"],
    ["teachers", "staffatt svisit pdplan workshops teacher grades testbank testgen itemanalysis diag autocorr lstyles strategies myday mprep weekprep curric lomap cmap seats picker exit qcal classroom peer clsatt clsfollow absmap"],
    ["students", "students hwfollow parrep risk psheet pfollow attendance behavior permits remedial enrich stu360 points stuprog pmeet pledges counsel casestudy referrals talk supcards tracks orient gclass climate discaward cmorning impmap canteen firstaid hcamp hmsg clinic clubs volunteer contests trips activity transfer tbooks"],
    ["sched", "duty cover periods calendar occasions timetable"],
@@ -1523,7 +1523,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
       if (a[0] === "install" && isInstalled()) return;
       add({ h: "srx:" + a[0], act: a[0], id: a[0], t: a[1], d: a[2], cat: a[3], ic: a[4], kind: "action" });
     });
-    (SR("GA") || []).forEach(function (r) { add({ h: "#r-" + r.id, id: "r-" + r.id, t: r.title, d: r.desc || r.std || "", std: r.std, cat: "records", ic: "doc", kind: "record" }); });
+    (SR("GA") || []).forEach(function (r) { add({ h: "#r-" + r.id, id: "r-" + r.id, t: r.title, d: r.desc || r.std || "", std: r.std, np: (r.pages || []).length, cat: "records", ic: "doc", kind: "record" }); });
     if (list.length > 60) REG = list;   /* the app's data is ready: keep it */
     return list;
   }
@@ -1542,7 +1542,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   function catCount(k) { var n = inCat(k).length; return cnt(n, k === "records" ? RECS : SVC); }
   function schoolName() { var s = ((SR("B") || {}).settings || {}).school || ""; return /^\s*(اسم المدرسة)?\s*$/.test(s) ? "" : s.trim(); }
   function tone(x) { var c = catOf(x.cat); return c ? c.tone : 1; }
-  function itemIcon(x) { return '<span class="srx-ic t' + tone(x) + '">' + icon(x.ic) + "</span>"; }
+  function itemIcon(x) { return '<span class="srx-ic sem s-' + semOf(x) + '">' + svcIcon(x) + "</span>"; }
   function linkAttrs(x) { return x.act ? 'href="#" data-srx="' + x.act + '"' : 'href="' + esc(x.h) + '"'; }
   function runAction(a) { ({ cards: openCards, tree: openTree, merge: openMerge, lic: openLicense, install: openInstall, update: openUpdate }[a] || function () {})(); }
   function go(h) {
@@ -1591,7 +1591,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   var cmd = null, MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
   var KEY = MAC ? "⌘K" : "Ctrl K";
   function optRow(id, x, q, sub) {
-    return '<div class="srx-opt" role="option" id="srxO' + id + '" data-h="' + esc(x.h) + '" aria-selected="false"><span class="ic">' + icon(x.ic) + '</span><span class="tx"><b>' + hl(x.t, q) +
+    return '<div class="srx-opt" role="option" id="srxO' + id + '" data-h="' + esc(x.h) + '" aria-selected="false"><span class="ic s-' + semOf(x) + '">' + svcIcon(x) + '</span><span class="tx"><b>' + hl(x.t, q) +
       "</b><small>" + esc(sub || ((catOf(x.cat) || {}).t || "") + (x.d ? " · " + x.d : "")) + '</small></span><span class="go">فتح ↵</span></div>';
   }
   function openPalette(initial) {
@@ -1685,13 +1685,13 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     var f = favs(), r = jget(REC_KEY), lim = full ? 40 : 6;
     var fl = f.length ? '<ul class="srx-mlist">' + f.slice(0, lim).map(function (x) {
       var it = byHash(x.h);
-      return '<li><a href="' + esc(x.h) + '">' + (x.pin ? UI.pin : (it ? icon(it.ic) : UI.star)) + '<span class="t">' + esc(it ? it.t : x.t) + "</span></a>" +
+      return '<li><a href="' + esc(x.h) + '">' + (x.pin ? UI.pin : (it ? svcIcon(it) : UI.star)) + '<span class="t">' + esc(it ? it.t : x.t) + "</span></a>" +
         '<button type="button" class="srx-ib' + (x.pin ? " on" : "") + '" data-srxpin="' + esc(x.h) + '" aria-pressed="' + !!x.pin + '" aria-label="' + (x.pin ? "إلغاء التثبيت" : "تثبيت في القائمة الجانبية") + '" title="' + (x.pin ? "إلغاء التثبيت" : "تثبيت في القائمة الجانبية") + '">' + UI.pin + "</button>" +
         (full ? '<button type="button" class="srx-ib" data-srxunfav="' + esc(x.h) + '" aria-label="إزالة من المفضلة" title="إزالة من المفضلة">' + UI.x + "</button>" : "") + "</li>";
     }).join("") + "</ul>" : '<p class="srx-empty">اضغط ☆ بجانب أي خدمة، أو «أضف إلى المفضلة» أعلى أي صفحة، لتجدها هنا دائمًا.</p>';
     var rl = r.length ? '<ul class="srx-mlist">' + r.slice(0, lim).map(function (x) {
       var it = byHash(x.h);
-      return '<li><a href="' + esc(x.h) + '">' + (it ? icon(it.ic) : UI.clock) + '<span class="t">' + esc(it ? it.t : x.t) + "</span><small>" + ago(x.at) + "</small></a>" +
+      return '<li><a href="' + esc(x.h) + '">' + (it ? svcIcon(it) : UI.clock) + '<span class="t">' + esc(it ? it.t : x.t) + "</span><small>" + ago(x.at) + "</small></a>" +
         (isFav(x.h) ? "" : '<button type="button" class="srx-ib" data-srxstar="' + esc(x.h) + '" aria-pressed="false" aria-label="إضافة إلى المفضلة" title="إضافة إلى المفضلة">' + UI.star + "</button>") + "</li>";
     }).join("") + "</ul>" : '<p class="srx-empty">ستظهر هنا آخر الخدمات والسجلات التي فتحتها.</p>';
     return '<div class="srx-mine"><div class="srx-card srx-mcol"><h3><span>' + UI.starOn + "المفضلة</span>" + (full ? "" : '<a class="srx-link" href="#hub-mine">إدارة</a>') + "</h3>" + fl + "</div>" +
@@ -1724,7 +1724,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     return '<section class="srx-sec" id="srxQuick" data-srx-free aria-labelledby="srxQuickT"><div class="srx-sech"><div><h2 id="srxQuickT">ماذا تريد أن تنجز اليوم؟</h2></div>' +
       '<button type="button" class="srx-btn sm ghost" data-srxquick>' + UI.gear + "تخصيص</button></div>" +
       '<div class="srx-qgrid">' + quickList().map(function (x, i) {
-        return "<a class=\"srx-qcard\" " + linkAttrs(x) + '><span class="srx-ic t' + ((i % 6) + 1) + '">' + icon(x.ic) + '</span><span class="srx-tx"><b>' + esc(x.t) + "</b><small>" + esc(SHORT[x.h] || x.d) + "</small></span></a>";
+        return "<a class=\"srx-qcard\" " + linkAttrs(x) + '><span class="srx-ic sem s-' + semOf(x) + '">' + svcIcon(x) + '</span><span class="srx-tx"><b>' + esc(x.t) + "</b><small>" + esc(SHORT[x.h] || shortOf(x)) + "</small></span></a>";
       }).join("") + "</div></section>";
   }
   function openQuickEditor() {
@@ -1815,6 +1815,283 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   }
   function repaintHome() { ["srxHero", "srxQuick", "srxHubPrev", "srxBoardT"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); var m = document.getElementById("srxMine"); if (m) m.closest("section").remove(); homeShell(); }
 
+
+  /* ---- 16h0) Service cards: semantic colours, service icons, short descriptions, sub-categories ----
+     One source for every view (cards, list, compact, search). META adds presentation only; ids and links are the app's own. */
+  var SI = {
+    megaphone: SVG('<path d="m3 11 15-5v12L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'),
+    filePen: SVG('<path d="M12.5 21H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h8l4 4v4"/><path d="M14 3v4h4"/><path d="M19.4 13.6a1.4 1.4 0 0 1 2 2L16 21l-3 .5.5-3z"/>'),
+    inbox: SVG('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>'),
+    bookOpen: SVG('<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>'),
+    shieldCheck: SVG('<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>'),
+    flask: SVG('<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>'),
+    library: SVG('<path d="M4 4v16M8 7v13M12 7v13M16 6l4 14"/>'),
+    wrench: SVG('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>'),
+    wallet: SVG('<path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3"/>'),
+    award: SVG('<circle cx="12" cy="8.5" r="5.5"/><path d="M15.2 13.2 16.5 21 12 18.5 7.5 21l1.3-7.8"/>'),
+    chat: SVG('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>'),
+    sun: SVG('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>'),
+    clipCheck: SVG('<rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'),
+    history: SVG('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>'),
+    userPlus: SVG('<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 12.6-5.5M19 15v6M22 18h-6"/>'),
+    bus: SVG('<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3M8 14.5h.01M16 14.5h.01"/>'),
+    archive: SVG('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>'),
+    news: SVG('<path d="M4 20h15a2 2 0 0 0 2-2V5a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v13a2 2 0 0 1-4 0V9h4"/><path d="M11 8h6M11 12h6M11 16h4"/>'),
+    monCheck: SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 10l2 2 4-4"/>'),
+    listCheck: SVG('<path d="m3 6 2 2 3-3M3 13l2 2 3-3M12 6.5h9M12 13.5h9M4 19.5h17"/>'),
+    fileAlert: SVG('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v4M12 18h.01"/>'),
+    arrow: SVG('<path d="M19 12H5M11 18l-6-6 6-6"/>'),
+    vGrid: SVG('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
+    vList: SVG('<rect x="3.5" y="4.5" width="17" height="6" rx="2"/><rect x="3.5" y="13.5" width="17" height="6" rx="2"/>'),
+    vCompact: SVG('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+    reset: SVG('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+    user: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    users: SVG('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
+    userCheck: SVG('<circle cx="9" cy="8" r="4"/><path d="M2.5 21a6.5 6.5 0 0 1 13 0M16 11l2 2 4-4"/>'),
+    userSwap: SVG('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 11-4.7M16 14h6M19 11l3 3-3 3"/>'),
+    calendar: SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    calCheck: SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>'),
+    calGrid: SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/>'),
+    bell: SVG('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
+    barChart: SVG('<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>'),
+    trend: SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+    target: SVG('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>'),
+    pencil: SVG('<path d="M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>'),
+    clipList: SVG('<rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2"/><path d="M9 11h6M9 15h6M9 19h3"/>'),
+    trophy: SVG('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M9.5 17h5"/>'),
+    star: SVG('<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>'),
+    heart: SVG('<path d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.4 12 20 12 20z"/>'),
+    pulse: SVG('<path d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.4 12 20 12 20z"/><path d="M7.5 12h2l1-2 2 4 1-2h3"/>'),
+    steth: SVG('<path d="M5 3v5a4 4 0 0 0 8 0V3"/><path d="M9 12v3a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/>'),
+    compass: SVG('<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
+    present: SVG('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 12l3-3 2 2 4-4"/>'),
+    mic: SVG('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>'),
+    tv: SVG('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+    dice: SVG('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>'),
+    seat: SVG('<path d="M7 4v8h10V4"/><path d="M5 12h14v3H5zM7 15v5M17 15v5"/>'),
+    bulb: SVG('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>'),
+    gift: SVG('<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0"/>'),
+    logout: SVG('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>'),
+    alert: SVG('<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>'),
+    mail: SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'),
+    map: SVG('<path d="m9 4-6 2.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>'),
+    heat: SVG('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/>'),
+    eye: SVG('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+    layers: SVG('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
+    network: SVG('<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M11 7.3 6.2 16.8M13 7.3l4.8 9.5M7.5 19h9"/>'),
+    sparkles: SVG('<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
+    lifebuoy: SVG('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="m6 6 3.5 3.5M14.5 14.5 18 18M18 6l-3.5 3.5M9.5 14.5 6 18"/>'),
+    shieldAlert: SVG('<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/><path d="M12 8.5v4M12 15.5h.01"/>'),
+    msgSquare: SVG('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
+    smile: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>'),
+    utensils: SVG('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2.5-3 6h3v12"/>'),
+    firstaid: SVG('<rect x="3.5" y="6.5" width="17" height="13" rx="2"/><path d="M9 6.5V4h6v2.5M12 10v6M9 13h6"/>'),
+    syringe: SVG('<path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a1 1 0 0 1-1.4 0l-2.6-2.6a1 1 0 0 1 0-1.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/>'),
+    idCard: SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5a3.5 3.5 0 0 1 7 0M15 10h3M15 14h3"/>'),
+    image: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-9 8.5"/>'),
+    folderStar: SVG('<path d="M3.5 7V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9A1.5 1.5 0 0 0 19 7.5h-7L10 5H5A1.5 1.5 0 0 0 3.5 6.5z"/><path d="m12 10.5.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'),
+    crown: SVG('<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'),
+    help: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.5h.01"/>'),
+    hourglass: SVG('<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>'),
+    download: SVG('<path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'),
+    zap: SVG('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+    building: SVG('<path d="M3 21h18M5 21V8l7-4 7 4v13M9.5 21v-5h5v5M9 11h.01M15 11h.01"/>'),
+    merge: SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8 7c5 0 5 5 8 5"/>'),
+    tree: SVG('<circle cx="12" cy="9" r="6"/><path d="M12 21v-7M12 16l-3-3M12 14l3-3"/>'),
+    fileCheck: SVG('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>'),
+    fileChart: SVG('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-2"/>'),
+    fileText: SVG('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
+    book: SVG('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H19M9 7h6"/>'),
+    checkSq: SVG('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="m8 12 3 3 5-6"/>'),
+    rocket: SVG('<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M9 15l-3-3c1-5 5-9 12-9 0 7-4 11-9 12z"/><circle cx="14.5" cy="9.5" r="1.5"/>'),
+    activity: SVG('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
+    gauge: SVG('<path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/>'),
+    party: SVG('<path d="M4 20 9 6l9 9z"/><path d="M14 4l1 2M18 3l-1 3M20 8l-2 1"/>'),
+    key: SVG('<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2M14 9l2 2"/>'),
+    monitor: SVG('<rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>'),
+    sync: SVG('<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>'),
+    wand: SVG('<path d="m3 21 12-12M15 3v3M19.5 4.5l-2 2M21 9h-3M13.5 6.5l4 4"/>'),
+    flag: SVG('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+    grid4: SVG('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>')
+  };
+  /* semantic colour per section (fallback) — em: management/communication · gold: official papers · blue: analysis/budget ·
+     purple: achievement/documentation · orange: safety/maintenance · teal: technical/organisation */
+  var CAT_SEM = { lead: "em", records: "gold", teachers: "teal", students: "em", sched: "teal", committees: "em", plan: "blue", reports: "blue", achieve: "purple", support: "teal" };
+  /* id: [sub-category, colour, icon, short description] — descriptions say only what the tool really does */
+  var META = {
+    tasks: ["المتابعة والإشراف", "em", "clipList", "تكليف المنسوبين بمهام لها موعد ومتابعة إنجازها."],
+    /* شؤون المعلمين */
+    teacher: ["التحضير والتخطيط", "gold", "book", "الخطة الأسبوعية ومتابعة الطلاب والتواصل مع أولياء الأمور."],
+    myday: ["التحضير والتخطيط", "em", "calendar", "حصص يومك ودروسها وواجباتها وجدولك الأسبوعي."],
+    weekprep: ["التحضير والتخطيط", "em", "pencil", "تحضير حصص الأسبوع من الجدول وتوزيع المنهج."],
+    mprep: ["التحضير والتخطيط", "teal", "fileText", "إعداد الدرس بحقول منصة مدرستي وترتيبها مع النسخ."],
+    curric: ["التحضير والتخطيط", "teal", "layers", "توزيع دروس المادة على أسابيع الفصل الدراسي."],
+    lomap: ["التحضير والتخطيط", "blue", "map", "نواتج كل درس ومستواها وأداة قياسها."],
+    cmap: ["التحضير والتخطيط", "teal", "network", "رسم خرائط المفاهيم من الأفكار وتنزيلها."],
+    strategies: ["التحضير والتخطيط", "em", "bulb", "عشرون استراتيجية تدريس بخطوات تطبيقها."],
+    grades: ["الاختبارات والتقويم", "blue", "barChart", "رصد الدرجات بأعمدة مرنة وحساب المجموع تلقائيًا."],
+    testbank: ["الاختبارات والتقويم", "gold", "archive", "اختباراتك وبنوك الأسئلة مصنفة حسب المادة."],
+    testgen: ["الاختبارات والتقويم", "gold", "fileCheck", "أسئلة بأربعة أنواع ونموذجان وإجابة نموذجية."],
+    diag: ["الاختبارات والتقويم", "blue", "target", "قياس المهارات السابقة مع خطط علاجية وإثرائية."],
+    autocorr: ["الاختبارات والتقويم", "teal", "checkSq", "تصحيح الإجابات بمفتاح وترحيل الدرجات."],
+    itemanalysis: ["الاختبارات والتقويم", "blue", "fileChart", "صعوبة كل سؤال والمهارات الضعيفة ومستويات الطلاب."],
+    exit: ["الاختبارات والتقويم", "em", "logout", "ثلاثة أسئلة نهاية الحصة ورصد إتقان كل طالب."],
+    qcal: ["الاختبارات والتقويم", "teal", "calCheck", "تنسيق مواعيد الاختبارات القصيرة بين المعلمين."],
+    clsatt: ["أدوات الفصل", "em", "userCheck", "تسجيل حضور الحصة وملاحظات الطلاب من الجوال."],
+    seats: ["أدوات الفصل", "teal", "seat", "ترتيب مقاعد الفصل وتسجيل الحضور والمشاركة منها."],
+    picker: ["أدوات الفصل", "teal", "dice", "اختيار عادل لطالب يجيب وتسجيل مشاركته."],
+    classroom: ["أدوات الفصل", "teal", "hourglass", "عجلة الاختيار وتقسيم المجموعات والمؤقت."],
+    absmap: ["أدوات الفصل", "blue", "heat", "الأيام والحصص التي يكثر فيها غياب طلابك."],
+    lstyles: ["أدوات الفصل", "purple", "eye", "استبانة أنماط التعلم وتقرير للفصل."],
+    clsfollow: ["المتابعة والتطوير المهني", "em", "clipCheck", "متابعة حضور الحصص وملاحظات المعلمين المحالة."],
+    staffatt: ["المتابعة والتطوير المهني", "orange", "users", "تأخر الموظفين وغيابهم وإجازاتهم يوميًا."],
+    svisit: ["المتابعة والتطوير المهني", "purple", "clipList", "بطاقة الزيارة الصفية والتوصيات لكل معلم."],
+    peer: ["المتابعة والتطوير المهني", "em", "userSwap", "سجل تبادل الزيارات بين المعلمين."],
+    pdplan: ["المتابعة والتطوير المهني", "blue", "trend", "الاحتياجات التدريبية والبرامج وساعات التدريب."],
+    workshops: ["المتابعة والتطوير المهني", "purple", "present", "تقرير لكل ورشة عمل بصورها وملفاتها."],
+    /* شؤون الطلاب */
+    students: ["الطلاب والحضور", "em", "users", "استيراد الطلاب من نور وتنظيمهم في الفصول."],
+    attendance: ["الطلاب والحضور", "em", "calCheck", "تسجيل الغياب والتأخر اليومي وإشعار ولي الأمر."],
+    permits: ["الطلاب والحضور", "teal", "logout", "استئذان الطلاب ودخول الزوار وسجلهما الشهري."],
+    pledges: ["الطلاب والحضور", "gold", "fileText", "نماذج الإشعار والتعهد عند بلوغ حدود الغياب."],
+    hwfollow: ["الطلاب والحضور", "blue", "checkSq", "متابعة الواجبات والغياب والمشاركة لكل طالب."],
+    psheet: ["الطلاب والحضور", "gold", "book", "سجل الأعمال والغياب بتصميم السجل الورقي."],
+    pfollow: ["الطلاب والحضور", "gold", "clipList", "كشوف المشاركة والواجبات والغياب لكل فترة."],
+    stu360: ["الطلاب والحضور", "purple", "idCard", "كل ما يخص الطالب في صفحة واحدة."],
+    cards: ["الطلاب والحضور", "teal", "idCard", "بطاقات برمز لكل طالب وماسح للمتأخرين."],
+    behavior: ["السلوك والانضباط", "orange", "shieldAlert", "تسجيل المخالفة ودرجتها والإجراء وطباعة المحضر."],
+    points: ["السلوك والانضباط", "em", "star", "نقاط السلوك الإيجابي ونجم الأسبوع."],
+    discaward: ["السلوك والانضباط", "purple", "trophy", "ترتيب شهري للفصول الأكثر انضباطًا."],
+    stuprog: ["السلوك والانضباط", "blue", "trend", "بطاقة شهرية بتقدم الطالب لولي أمره."],
+    parrep: ["التواصل مع أولياء الأمور", "em", "mail", "تقرير شهري أو أسبوعي لكل طالب يُرسل لولي أمره."],
+    pmeet: ["التواصل مع أولياء الأمور", "gold", "calendar", "استدعاء ولي الأمر ومحضر اللقاء والتعهد."],
+    supcards: ["التواصل مع أولياء الأمور", "em", "heart", "بطاقات دعم إيجابي تُرسل لولي الأمر."],
+    risk: ["التوجيه والإرشاد", "orange", "alert", "رصد الطلاب المتعثرين مبكرًا وتدخل سريع."],
+    cmorning: ["التوجيه والإرشاد", "em", "sun", "الإحالات واللقاءات والمتابعات في صفحة واحدة."],
+    referrals: ["التوجيه والإرشاد", "em", "inbox", "الطلاب المحالون ومراحل متابعتهم."],
+    talk: ["التوجيه والإرشاد", "teal", "msgSquare", "طلب الطالب لقاء الموجه بسرية."],
+    casestudy: ["التوجيه والإرشاد", "gold", "fileText", "نموذج دراسة حالة يُنزّل ولا يُحفظ حفاظًا على السرية."],
+    counsel: ["التوجيه والإرشاد", "gold", "compass", "برامج الموجه وجلساته ولقاءاته مع إحصاء شهري."],
+    tracks: ["التوجيه والإرشاد", "blue", "map", "استبانة الميول لاختيار المسار وتقرير لكل طالب."],
+    orient: ["التوجيه والإرشاد", "em", "gift", "برنامج أسبوع تهيئة المستجدين ودليل ولي الأمر."],
+    gclass: ["التوجيه والإرشاد", "teal", "present", "عروض جاهزة لحصص التوجيه الجماعي."],
+    climate: ["التوجيه والإرشاد", "blue", "smile", "مقياس جو الفصل بإجابات دون أسماء."],
+    impmap: ["التوجيه والإرشاد", "purple", "trend", "أثر تدخل الموجه قبل المتابعة وبعدها."],
+    remedial: ["الدعم العلاجي والإثرائي", "orange", "lifebuoy", "خطة علاجية لكل طالب متعثر مع المتابعة."],
+    enrich: ["الدعم العلاجي والإثرائي", "purple", "sparkles", "خطة إثرائية لكل طالب متميز."],
+    activity: ["النشاط الطلابي", "purple", "flag", "توثيق البرامج والأنشطة الطلابية وتقاريرها."],
+    clubs: ["النشاط الطلابي", "em", "users", "الأندية وأعضاؤها ولقاءاتها ونسبة المشاركة."],
+    volunteer: ["النشاط الطلابي", "em", "heart", "الفرص التطوعية وساعات كل طالب وشهادته."],
+    contests: ["النشاط الطلابي", "purple", "trophy", "مشاركات الطلاب في المسابقات ونتائجها."],
+    trips: ["النشاط الطلابي", "teal", "bus", "خطة الرحلة وطلابها وموافقات أولياء الأمور."],
+    canteen: ["الصحة المدرسية", "orange", "utensils", "جولات المقصف والمرافق ونسبة الالتزام."],
+    firstaid: ["الصحة المدرسية", "orange", "firstaid", "محتويات صناديق الإسعاف وتواريخ انتهائها."],
+    hcamp: ["الصحة المدرسية", "teal", "syringe", "حملات الفحص والتطعيم بأعداد دون أسماء."],
+    hmsg: ["الصحة المدرسية", "em", "chat", "رسائل توعية صحية جاهزة لأولياء الأمور."],
+    clinic: ["الصحة المدرسية", "blue", "steth", "إحصاء زيارات العيادة دون أسماء."],
+    /* الجداول والانتظار */
+    timetable: ["", "teal", "calGrid", "إسناد المواد للمعلمين وتوليد الجدول الأسبوعي."],
+    cover: ["", "em", "userSwap", "توزيع حصص الانتظار بالعدل عند غياب المعلم."],
+    duty: ["", "em", "userCheck", "توزيع المناوبة والإشراف على الموظفين بالعدل."],
+    periods: ["", "teal", "bell", "حساب توقيت الحصص للدوام المعتاد والشتوي ورمضان."],
+    calendar: ["", "blue", "calCheck", "مواعيد العام الدراسي ومهام كل شهر."],
+    occasions: ["", "purple", "party", "المناسبات الوطنية والعالمية وأفكار أنشطتها."],
+    /* اللجان والفرق */
+    committees: ["", "em", "users", "أعضاء اللجان والفرق لقرارات التشكيل والسجلات."],
+    minutes: ["", "gold", "clipList", "محاضر الاجتماعات ومتابعة تنفيذ التوصيات."],
+    examwork: ["", "gold", "fileCheck", "جدول الاختبارات والملاحظون ولجنة الكنترول."],
+    exams: ["", "teal", "seat", "توزيع الطلاب على اللجان وأرقام الجلوس."],
+    cagenda: ["", "em", "listCheck", "جدول أعمال لجنة التوجيه من الحالات المفتوحة."],
+    /* التخطيط والجودة */
+    plan: ["", "blue", "target", "متابعة أهداف الخطة التشغيلية ونسبة تنفيذها."],
+    guide: ["", "gold", "book", "شرح مختصر لكل معيار وسجلاته."],
+    survey: ["", "blue", "checkSq", "استبانات رضا جاهزة وتقرير بنتائجها."],
+    ideas: ["", "em", "bulb", "مبادرات المنسوبين لتطوير المدرسة والتصويت عليها."],
+    aplan: ["", "purple", "rocket", "برامج النشاط الطلابي لكل شهر ونسبة تنفيذها."],
+    cplan: ["", "em", "compass", "برامج التوجيه لكل شهر ونسبة تنفيذها."],
+    hplan: ["", "teal", "pulse", "برامج التوعية الصحية لكل شهر."],
+    /* التقارير والإحصاءات */
+    reports: ["", "blue", "fileChart", "تحليل تقارير التقويم ونافس والقدرات وخطة التحسين."],
+    wsum: ["", "blue", "calendar", "ملخص أسبوع المدرسة في صفحة واحدة."],
+    kpi: ["", "blue", "trend", "مؤشرات كل فصل دراسي ومقارنتها بالأعوام."],
+    present: ["", "teal", "present", "عرض الإنجاز والمؤشرات بشاشة كاملة."],
+    monthly: ["", "blue", "barChart", "تقرير شهري يُجمع تلقائيًا من كل الأدوات."],
+    areport: ["", "purple", "activity", "تقرير النشاط الفصلي من البرامج والأندية والمسابقات."],
+    impact: ["", "blue", "gauge", "قياس أثر البرامج باستبانة قبلها وبعدها."],
+    crep: ["", "em", "compass", "تقرير الموجه الفصلي جاهزًا للإدارة والمشرف."],
+    hreport: ["", "teal", "steth", "تقرير الموجه الصحي من العيادة والتوعية والحملات."],
+    /* الإنجاز والشواهد */
+    portfolio: ["", "purple", "folderStar", "شواهدك حسب عناصر تقييم الأداء مع غلاف وفهرس."],
+    evidence: ["", "purple", "image", "صور الشواهد مرتبة تحت كل معيار."],
+    improve: ["", "em", "sparkles", "اكتشاف الطلاب المتحسنين وتهنئتهم بشهادة."],
+    honorboard: ["", "gold", "crown", "لوحة شرف شهرية بأسماء المتميزين."],
+    stucert: ["", "purple", "award", "شهادات تفوق ملونة للطلاب تُطبع دفعة واحدة."],
+    tachieve: ["", "blue", "fileChart", "تقرير إنجاز المعلم من عمله في الموقع."],
+    tree: ["", "em", "tree", "صورة لإنجاز سجلات مدرستك جاهزة للمشاركة."],
+    /* الأدوات المساندة */
+    "school-info": ["البيانات والإعداد", "em", "building", "اسم المدرسة وبياناتها لترويسة كل الصفحات."],
+    setup: ["البيانات والإعداد", "em", "wand", "إدخال بيانات المدرسة والمنسوبين في ثلاث خطوات."],
+    backup: ["البيانات والإعداد", "teal", "download", "تنزيل بياناتك في ملف واسترجاعها على أي جهاز."],
+    merge: ["البيانات والإعداد", "teal", "merge", "جمع عمل أكثر من جهاز في ملف واحد."],
+    lic: ["البيانات والإعداد", "gold", "key", "الفترة التجريبية وتفعيل اشتراك المدرسة."],
+    install: ["البيانات والإعداد", "teal", "monitor", "تثبيت البرنامج ليعمل دون إنترنت."],
+    update: ["البيانات والإعداد", "teal", "sync", "التحقق من إصدار أحدث للبرنامج."],
+    tools: ["البيانات والإعداد", "em", "grid4", "الأدوات مرتبة بحسب دورك في المدرسة."],
+    help: ["المساعدة", "blue", "help", "خطوات البداية وإجابات الأسئلة الشائعة."],
+    news: ["المساعدة", "purple", "sparkles", "آخر التحديثات وتقييم الموقع."],
+    screen: ["أنشطة وتحفيز", "teal", "tv", "شاشة الممر: الساعة والحصة والإعلانات."],
+    quiz: ["أنشطة وتحفيز", "purple", "zap", "مسابقة على الشاشة بمؤقت ونقاط للفرق."],
+    countdown: ["أنشطة وتحفيز", "teal", "hourglass", "عدّاد الأيام المتبقية للاختبارات والإجازات."],
+    compete: ["أنشطة وتحفيز", "purple", "trophy", "نقاط شهرية للفصول ولوحة ترتيب."],
+    radio: ["أنشطة وتحفيز", "em", "mic", "فقرات الإذاعة المدرسية جاهزة للطباعة."],
+    greet: ["أنشطة وتحفيز", "em", "gift", "تهاني جاهزة للمنسوبين في المناسبات."],
+    letters: ["القرارات والمعاملات", "gold", "filePen", "إنشاء القرارات والخطابات الرسمية بالترويسة."],
+    corresp: ["القرارات والمعاملات", "gold", "inbox", "قيد المعاملات الواردة والصادرة برقم متسلسل."],
+    account: ["القرارات والمعاملات", "gold", "fileAlert", "مساءلة الغياب أو التأخر مع إفادة الموظف."],
+    board: ["التواصل والإعلانات", "em", "megaphone", "إدارة الإعلانات والتعاميم الداخلية للموظفين."],
+    messages: ["التواصل والإعلانات", "em", "chat", "رسائل جاهزة لأولياء الأمور وسجل للتواصل."],
+    newsletter: ["التواصل والإعلانات", "em", "news", "نشرة أسبوعية مصورة لأولياء الأمور."],
+    morning: ["المتابعة والإشراف", "em", "sun", "تنبيهات اليوم والغياب والانتظار والمناوبة."],
+    visitfile: ["المتابعة والإشراف", "purple", "clipCheck", "ملف مرتب لزيارة المشرف أو فريق التقويم."],
+    mfollow: ["المتابعة والإشراف", "blue", "monCheck", "متابعة أسبوعية لتفعيل منصة مدرستي لكل معلم."],
+    noorf: ["المتابعة والإشراف", "blue", "listCheck", "متابعة رصد الدرجات في نور لكل معلم."],
+    transfer: ["شؤون التشغيل", "em", "userPlus", "متابعة القبول والنقل واستكمال المستندات."],
+    tbooks: ["شؤون التشغيل", "em", "bookOpen", "متابعة تسليم الكتب الدراسية وإرجاعها."],
+    bus: ["شؤون التشغيل", "teal", "bus", "طلاب كل حافلة وغيابها اليومي."],
+    lab: ["المرافق والموارد", "teal", "flask", "إدارة التجارب والتجهيزات وطلبات المختبر."],
+    lrc: ["المرافق والموارد", "teal", "library", "تنظيم الحجوزات والإعارة والفهرسة."],
+    budget: ["المرافق والموارد", "blue", "wallet", "تنظيم المخصصات والمصروفات ومستنداتها."],
+    safety: ["السلامة والصيانة", "orange", "shieldCheck", "متابعة وسائل السلامة وتجارب الإخلاء."],
+    assets: ["السلامة والصيانة", "orange", "wrench", "متابعة العهد وطلبات الصيانة حتى الإنجاز."],
+    certs: ["التوثيق والأرشفة", "purple", "award", "إعداد شهادات التقدير وطباعتها دفعة واحدة."],
+    chglog: ["التوثيق والأرشفة", "purple", "history", "توثيق التعديلات والتراجع عن الحذف."],
+    yearend: ["التوثيق والأرشفة", "purple", "archive", "نسخة العام وترفيع الطلاب وبدء عام جديد."]
+  };
+  var SUBS = {
+    lead: ["القرارات والمعاملات", "التواصل والإعلانات", "المتابعة والإشراف", "شؤون التشغيل", "المرافق والموارد", "السلامة والصيانة", "التوثيق والأرشفة"],
+    teachers: ["التحضير والتخطيط", "الاختبارات والتقويم", "أدوات الفصل", "المتابعة والتطوير المهني"],
+    students: ["الطلاب والحضور", "السلوك والانضباط", "التواصل مع أولياء الأمور", "التوجيه والإرشاد", "الدعم العلاجي والإثرائي", "النشاط الطلابي", "الصحة المدرسية"],
+    support: ["البيانات والإعداد", "المساعدة", "أنشطة وتحفيز"]
+  };
+  function metaOf(x) { return META[x.id] || null; }
+  function semOf(x) { var m = metaOf(x); return (m && m[1]) || CAT_SEM[x.cat] || "em"; }
+  function svcIcon(x) { var m = metaOf(x); return (m && m[2] && (SI[m[2]] || icon(m[2]))) || icon(x.ic); }
+  var PAGES = ["صفحة واحدة", "صفحتان", "صفحات", "صفحة"];
+  function shortOf(x) {
+    var m = metaOf(x); if (m && m[3]) return m[3];
+    if (x.kind === "record") {   /* the record's own page list, cut to its first entry */
+      var first = String(x.d || "").split(/[،,.]/)[0].trim();
+      return (x.np ? cnt(x.np, PAGES) + " بترويسة المدرسة" : "بترويسة المدرسة") + (first && first.length < 46 ? "، منها: " + first + "." : ".");
+    }
+    return SHORT[x.h] || x.d;
+  }
+  function subOf(x) { var m = metaOf(x); if (m && m[0]) return m[0]; if (x.cat === "records") return x.kind === "record" ? (x.std || "") : "ملفات وأدوات السجلات"; return ""; }
+  function subsOf(k) {
+    if (SUBS[k]) return SUBS[k];
+    var out = []; inCat(k).forEach(function (x) { var s = subOf(x); if (s && out.indexOf(s) < 0) out.push(s); });
+    return out.length > 1 ? out : [];
+  }
+
   /* ---- 16h) Hub pages: #hub (all sections), #hub-<section>, #hub-mine (favourites + recent) ---- */
   function crumbs(list) {
     return '<nav class="srx-bc" aria-label="مسار التنقل"><a href="#">الرئيسية</a>' + list.map(function (c, i) {
@@ -1822,9 +2099,11 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     }).join("") + "</nav>";
   }
   function svcCard(x) {
-    return '<a class="srx-svc" ' + linkAttrs(x) + ">" + itemIcon(x) + '<span class="srx-tx"><b>' + esc(x.t) + (forRole(x) ? '<span class="srx-badge">لدورك</span>' : "") + "</b><small>" + esc(x.d) + "</small></span></a>" + favStar(x);
+    return '<article class="srx-sc s-' + semOf(x) + '"><a class="srx-sc-a" ' + linkAttrs(x) + '>' +
+      '<span class="srx-sc-ic">' + svcIcon(x) + '</span><span class="srx-sc-tx"><b>' + esc(x.t) + '</b><small>' + esc(shortOf(x)) + '</small></span>' +
+      '<span class="srx-sc-go"><span class="t">فتح الخدمة</span>' + SI.arrow + '</span></a>' + favStar(x) + '</article>';
   }
-  function svcGrid(items) { return '<div class="srx-sgrid">' + items.map(function (x) { return '<div style="position:relative;display:grid">' + svcCard(x) + "</div>"; }).join("") + "</div>"; }
+  function svcGrid(items) { return '<div class="srx-cgrid">' + items.map(svcCard).join("") + "</div>"; }
   function filterBox(ph) { return '<div class="srx-tools"><div class="srx-fieldw">' + UI.search + '<input class="srx-field" type="search" id="srxHubQ" placeholder="' + ph + '" autocomplete="off" aria-label="' + ph + '"></div><span class="srx-count" id="srxHubN" role="status"></span></div>'; }
   function ordered(items) { return items.slice().sort(function (a, b) { return (forRole(b) ? 1 : 0) - (forRole(a) ? 1 : 0); }); }
   function hubBody(k, q) {
@@ -1851,6 +2130,113 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     }
     return svcGrid(items);
   }
+
+  /* ---- 16h1) Section pages: header with art, filters (all · my role · favourites · recent), sub-categories, sort, three views ---- */
+  var HS = { k: null, f: "all", sub: "", q: "" };
+  function pref(k, d, ok) { try { var v = localStorage.getItem("sr-x-" + k); return ok.indexOf(v) >= 0 ? v : d; } catch (e) { return d; } }
+  function setPref(k, v) { try { localStorage.setItem("sr-x-" + k, v); } catch (e) {} }
+  function hubView() { return pref("hubview", "grid", ["grid", "list", "compact"]); }
+  function hubSort() { return pref("hubsort", "def", ["def", "name", "recent", "fav"]); }
+  function recentHashes() { return jget(REC_KEY).map(function (x) { return x.h; }); }
+  function secArt(c) {
+    var ic = icon(c.ic).replace("<svg ", '<svg x="208" y="34" width="72" height="72" ');
+    return '<svg class="srx-sh-art" viewBox="0 0 340 140" preserveAspectRatio="xMinYMid slice" aria-hidden="true" focusable="false">' +
+      '<defs><pattern id="srxStar8" width="34" height="34" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width=".8">' +
+      '<rect x="10" y="10" width="14" height="14"/><rect x="10" y="10" width="14" height="14" transform="rotate(45 17 17)"/></g></pattern>' +
+      '<linearGradient id="srxFade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<mask id="srxMask"><rect width="340" height="140" fill="url(#srxFade)"/></mask></defs>' +
+      '<rect width="340" height="140" fill="url(#srxStar8)" mask="url(#srxMask)" opacity=".28"/>' +
+      '<circle cx="244" cy="70" r="58" class="ring"/><circle cx="244" cy="70" r="46" class="disc"/>' + ic + "</svg>";
+  }
+  function secHead(k, c) {
+    var n = inCat(k).length, subs = subsOf(k);
+    return '<header class="srx-sh s-' + (CAT_SEM[k] || "em") + '"><span class="srx-sh-ic">' + icon(c.ic) + '</span><div class="srx-sh-tx"><h1>' + c.t + "</h1><p>" + c.d + "</p>" +
+      '<div class="srx-sh-n"><span>' + catCount(k) + "</span>" + (subs.length ? "<span>" + AR(subs.length) + " تصنيفات فرعية</span>" : "") + "</div></div>" + secArt(c) + "</header>";
+  }
+  function chip(f, label, n, ic) {
+    return '<button type="button" class="srx-chip2" data-hf="' + f + '" aria-pressed="' + (HS.f === f) + '">' + (ic || "") + "<span>" + label + "</span>" + (n == null ? "" : '<span class="n">' + AR(n) + "</span>") + "</button>";
+  }
+  function hubBar(k) {
+    var all = inCat(k), rh = recentHashes(), hasRole = role() && role() !== "all";
+    var nRole = hasRole ? all.filter(forRole).length : null, nFav = all.filter(function (x) { return isFav(x.h); }).length,
+        nRec = all.filter(function (x) { return rh.indexOf(x.h) >= 0; }).length, v = hubView(), so = hubSort();
+    var subs = subsOf(k);
+    var search = '<div class="srx-fieldw srx-tbq">' + UI.search + '<input class="srx-field" type="search" id="srxHubQ" value="' + esc(HS.q) + '" placeholder="ابحث في خدمات القسم…" autocomplete="off" aria-label="ابحث في خدمات القسم"></div>';
+    return '<div class="srx-tb"><div class="srx-tb-r" role="group" aria-label="تصفية الخدمات">' +
+      chip("all", "جميع الخدمات", all.length, UI.grid) + chip("role", "المناسبة لدوري", nRole, SI.user) + chip("fav", "المفضلة", nFav, UI.star) + chip("recent", "المستخدمة مؤخرًا", nRec, UI.clock) + "</div>" +
+      '<div class="srx-tb-l"><label class="srx-selw"><span class="srx-vh">ترتيب الخدمات</span><select class="srx-sel" id="srxSort" title="ترتيب الخدمات">' +
+      [["def", "الترتيب الافتراضي"], ["name", "حسب الاسم"], ["recent", "آخر استخدام"], ["fav", "المفضلة أولًا"]].map(function (o) { return '<option value="' + o[0] + '"' + (so === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
+      '</select></label><div class="srx-views" role="group" aria-label="طريقة العرض">' +
+      [["grid", "البطاقات", SI.vGrid], ["list", "القائمة", SI.vList], ["compact", "العرض المدمج", SI.vCompact]].map(function (o) { return '<button type="button" data-hview="' + o[0] + '" aria-pressed="' + (v === o[0]) + '" aria-label="' + o[1] + '" title="' + o[1] + '">' + o[2] + "</button>"; }).join("") +
+      "</div></div></div>" +
+      '<div class="srx-tb2">' + (subs.length ? '<div class="srx-subs" role="group" aria-label="التصنيفات الفرعية"><button type="button" class="srx-chip3" data-hsub="" aria-pressed="' + !HS.sub + '">كل التصنيفات</button>' +
+        subs.map(function (t) { var n = all.filter(function (x) { return subOf(x) === t; }).length; return '<button type="button" class="srx-chip3" data-hsub="' + esc(t) + '" aria-pressed="' + (HS.sub === t) + '">' + esc(t) + ' <span class="n">' + AR(n) + "</span></button>"; }).join("") + "</div>" : '<div class="srx-subs"></div>') + search + "</div>" +
+      '<div class="srx-resbar"><span id="srxHubN" role="status" aria-live="polite"></span><button type="button" class="srx-link" data-hreset hidden>' + SI.reset + "إعادة ضبط التصفية</button></div>";
+  }
+  function catList(k) {
+    var items = inCat(k), rh = recentHashes(), so = hubSort();
+    if (HS.f === "role") items = items.filter(forRole);
+    else if (HS.f === "fav") items = items.filter(function (x) { return isFav(x.h); });
+    else if (HS.f === "recent") items = items.filter(function (x) { return rh.indexOf(x.h) >= 0; });
+    if (HS.sub) items = items.filter(function (x) { return subOf(x) === HS.sub; });
+    if (HS.q) { var ws = words(HS.q); items = items.filter(function (x) { return scoreOf(x, ws) > 0; }); }
+    var idx = function (x) { var i = rh.indexOf(x.h); return i < 0 ? 999 : i; };
+    if (so === "name") items.sort(function (a, b) { return a.t.localeCompare(b.t, "ar"); });
+    else if (so === "recent" || (so === "def" && HS.f === "recent")) items.sort(function (a, b) { return idx(a) - idx(b); });
+    else if (so === "fav") items.sort(function (a, b) { return (isFav(b.h) ? 1 : 0) - (isFav(a.h) ? 1 : 0); });
+    else items = ordered(items);
+    return items;
+  }
+  function catBody(k) {
+    var items = catList(k);
+    if (!items.length) {
+      var msg = HS.q ? "لا توجد نتائج لـ«" + esc(HS.q) + "» بالتصفية الحالية." :
+        HS.f === "fav" ? "لم تضف خدمات من هذا القسم إلى المفضلة بعد. اضغط النجمة في أي بطاقة لتجدها هنا." :
+        HS.f === "recent" ? "لم تفتح خدمات من هذا القسم بعد. ستظهر هنا آخر الخدمات التي تستخدمها." :
+        HS.f === "role" ? "لا توجد خدمات مقترحة لدورك في هذا القسم. كل الخدمات تبقى متاحة في «جميع الخدمات»." : "لا توجد خدمات بهذه التصفية.";
+      return '<div class="srx-emptybox"><span class="srx-sh-ic">' + (HS.f === "fav" ? UI.star : HS.f === "recent" ? UI.clock : UI.search) + "</span><p>" + msg + "</p>" +
+        '<div class="row"><button type="button" class="srx-btn sm" data-hreset>عرض جميع خدمات القسم</button>' +
+        (HS.q ? '<button type="button" class="srx-btn sm ghost" data-srxfind="' + esc(HS.q) + '">ابحث عن «' + esc(HS.q) + "» في كل الصفحات</button>" : "") + "</div></div>";
+    }
+    var subs = subsOf(k);
+    if (subs.length && !HS.sub && !HS.q && HS.f === "all" && hubSort() === "def") {
+      return subs.map(function (t) {
+        var g = items.filter(function (x) { return subOf(x) === t; });
+        return g.length ? '<section class="srx-grp"><h2>' + esc(t) + " <small>" + cnt(g.length, k === "records" && g[0].kind === "record" ? RECS : SVC) + "</small></h2>" + svcGrid(g) + "</section>" : "";
+      }).join("");
+    }
+    return svcGrid(items);
+  }
+  function paintCat(k, bar) {
+    var page = document.getElementById("srxHub"); if (!page) return;
+    if (bar) { var b = document.getElementById("srxHubBar"), had = document.activeElement && document.activeElement.id; b.innerHTML = hubBar(k); if (had) { var e = document.getElementById(had); if (e) { e.focus(); if (e.setSelectionRange) try { e.setSelectionRange(e.value.length, e.value.length); } catch (x) {} } } }
+    var body = document.getElementById("srxHubBody"); body.innerHTML = catBody(k);
+    body.className = "srx-cards v-" + hubView();
+    var n = body.querySelectorAll(".srx-sc").length, ch = HS.f !== "all" || HS.sub || HS.q;
+    document.getElementById("srxHubN").textContent = ch ? "تُعرض " + cnt(n, SVC) + " من " + AR(inCat(k).length) : cnt(n, k === "records" ? RECS : SVC);
+    var r = page.querySelector(".srx-resbar [data-hreset]"); if (r) r.hidden = !ch;
+  }
+  function bindCat(k) {
+    var page = document.getElementById("srxHub");
+    page.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-hf],[data-hsub],[data-hview],[data-hreset],[data-srxstar]"); if (!t) return;
+      if (t.hasAttribute("data-hf")) {
+        var f = t.getAttribute("data-hf");
+        if (f === "role" && !(role() && role() !== "all")) { toast("اختر دورك في المدرسة أولًا، ثم تظهر الخدمات المناسبة له"); openSettings(); return; }
+        HS.f = HS.f === f && f !== "all" ? "all" : f; paintCat(k, true);
+      } else if (t.hasAttribute("data-hsub")) { HS.sub = t.getAttribute("data-hsub"); paintCat(k, true); }
+      else if (t.hasAttribute("data-hview")) { setPref("hubview", t.getAttribute("data-hview")); paintCat(k, true); }
+      else if (t.hasAttribute("data-hreset")) { HS.f = "all"; HS.sub = ""; HS.q = ""; paintCat(k, true); }
+      else if (t.classList.contains("srx-star")) {
+        t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
+        setTimeout(function () { if (HS.f === "fav" || hubSort() === "fav") paintCat(k, true); else { var bar = document.getElementById("srxHubBar"); var keep = HS; bar.innerHTML = hubBar(k); var n = page.querySelector(".srx-resbar [data-hreset]"); if (n) n.hidden = !(keep.f !== "all" || keep.sub || keep.q); paintCount(k); } }, 0);
+      }
+    });
+    page.addEventListener("input", function (e) { if (e.target.id === "srxHubQ") { HS.q = e.target.value.trim(); paintCat(k); } });
+    page.addEventListener("change", function (e) { if (e.target.id === "srxSort") { setPref("hubsort", e.target.value); paintCat(k, true); } });
+  }
+  function paintCount(k) { var body = document.getElementById("srxHubBody"), n = body.querySelectorAll(".srx-sc").length, ch = HS.f !== "all" || HS.sub || HS.q; document.getElementById("srxHubN").textContent = ch ? "تُعرض " + cnt(n, SVC) + " من " + AR(inCat(k).length) : cnt(n, k === "records" ? RECS : SVC); }
+
   function hubPage() {
     var m = /^#hub(?:-([\w]+))?$/.exec(location.hash || ""); if (!m) return;
     var k = m[1] || "", v = document.querySelector("main#view"); if (!v) return;
@@ -1863,20 +2249,27 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
       html = crumbs([["المفضلة وآخر استخدام"]]) + '<header class="srx-ph"><span class="srx-ic t3">' + UI.starOn + '</span><div><h1>المفضلة وآخر استخدام</h1><p>ثبّت الخدمات المهمة لتظهر في القائمة الجانبية، وارجع بسرعة إلى ما فتحته مؤخرًا. لا يُحفظ هنا إلا أسماء الخدمات، ولا شيء من بيانات الطلاب.</p></div></header>' +
         '<div id="srxMine" data-full="1">' + mineLists(true) + "</div>";
     } else if (k && !c) { location.hash = "#hub"; return; }
+    else if (k) {
+      if (HS.k !== k) HS = { k: k, f: "all", sub: "", q: "" };
+      document.title = c.t + " · السجلات المدرسية";
+      html = crumbs([["مركز الخدمات", "#hub"], [c.t]]) + secHead(k, c) + '<div id="srxHubBar">' + hubBar(k) + '</div><div id="srxHubBody" class="srx-cards"></div>';
+    }
     else {
-      var total = k ? inCat(k).length : registry().length;
-      document.title = (c ? c.t : "مركز الخدمات") + " · السجلات المدرسية";
-      html = crumbs(c ? [["مركز الخدمات", "#hub"], [c.t]] : [["مركز الخدمات"]]) +
-        '<header class="srx-ph"><span class="srx-ic t' + (c ? c.tone : 1) + '">' + icon(c ? c.ic : "grid") + "</span><div><h1>" + (c ? c.t : "مركز الخدمات") + "</h1><p>" +
-        (c ? c.d + " · " + catCount(k) : cnt(registry().filter(function (x) { return x.kind !== "record"; }).length, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة في عشرة أقسام حسب طبيعة العمل المدرسي." + (role() && role() !== "all" ? " الخدمات المناسبة لدورك تظهر أولًا، وكل شيء يبقى متاحًا." : "")) + "</p></div></header>" +
-        filterBox(c ? "صفِّ خدمات " + c.t + "…" : "ابحث في كل الخدمات والسجلات…") + '<div id="srxHubBody">' + hubBody(k, "") + "</div>";
+      document.title = "مركز الخدمات · السجلات المدرسية";
+      html = crumbs([["مركز الخدمات"]]) +
+        '<header class="srx-ph"><span class="srx-ic t1">' + icon("grid") + "</span><div><h1>مركز الخدمات</h1><p>" +
+        cnt(registry().filter(function (x) { return x.kind !== "record"; }).length, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة في عشرة أقسام حسب طبيعة العمل المدرسي." + (role() && role() !== "all" ? " الخدمات المناسبة لدورك تظهر أولًا، وكل شيء يبقى متاحًا." : "") + "</p></div></header>" +
+        filterBox("ابحث في كل الخدمات والسجلات…") + '<div id="srxHubBody" class="srx-cards v-grid">' + hubBody("", "") + "</div>";
     }
     v.innerHTML = '<div class="wrap srx-page" id="srxHub" data-k="' + k + '" data-srx-free>' + html + "</div>";
-    var q = document.getElementById("srxHubQ");
-    if (q) q.addEventListener("input", function () {
-      var b = document.getElementById("srxHubBody"); b.innerHTML = hubBody(k, q.value.trim());
-      var n = b.querySelectorAll(".srx-svc").length; document.getElementById("srxHubN").textContent = q.value.trim() ? cnt(n, RES) : "";
-    });
+    if (k && k !== "mine") { bindCat(k); paintCat(k); }
+    else {
+      var q = document.getElementById("srxHubQ");
+      if (q) q.addEventListener("input", function () {
+        var b = document.getElementById("srxHubBody"); b.innerHTML = hubBody(k, q.value.trim());
+        var n = b.querySelectorAll(".srx-sc").length; document.getElementById("srxHubN").textContent = q.value.trim() ? cnt(n, RES) : "";
+      });
+    }
     paintShell();
   }
 
