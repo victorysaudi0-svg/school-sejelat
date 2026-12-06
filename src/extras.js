@@ -1268,7 +1268,7 @@
   function licAllowed(el) {
     if (el.closest(".srx-ov, #srxLicBar")) return true;
     if (el.closest("a[href]") && !el.closest("a[download], a[data-srx]")) return true;
-    if (el.closest('[data-srx="lic"], [data-srx="install"]')) return true;
+    if (el.closest('[data-srx="lic"], [data-srx="install"], [data-srx="update"]')) return true;
     if (el.closest("nav, [role=tablist], .tabs, .tabs2, .srx-speakers")) return true;
     if (el.closest('input[type="search"]')) return true;
     var b = el.closest("button"); if (b && /إعدادات القراءة|التنبيهات|القائمة|إغلاق|السابق|التالي|نزّل نسخة|تنزيل نسخة|تنزيل النسخة/.test((b.getAttribute("aria-label") || "") + b.textContent)) return true;
@@ -1290,8 +1290,25 @@
   setInterval(function () { var was = licState.mode; licCompute(); if (licState.mode !== was) licPaint(); }, 60000);
   licLoad();
 
+
+  /* ---------- 14) Desktop app: check for a newer version (only when asked) ---------- */
+  function openUpdate() {
+    var A = window.__srApp; if (!A) return;
+    var m = modal('<h2>🔄 تحديث البرنامج</h2><p class="srx-sub" id="srxUpdMsg">جارٍ التحقق من وجود إصدار أحدث…</p><div class="srx-row" id="srxUpdRow"><button class="srx-btn" data-close>إغلاق</button></div>');
+    A.checkUpdate().then(function (r) {
+      var msg = m.el.querySelector("#srxUpdMsg"), row = m.el.querySelector("#srxUpdRow");
+      if (!r || !r.ok) {
+        msg.textContent = "تعذّر التحقق من وجود تحديث. تأكد من اتصال الجهاز بالإنترنت، أو افتح صفحة التنزيل مباشرة." + (r ? " (إصدارك الحالي " + r.current + ")" : "");
+      } else if (r.available) {
+        msg.innerHTML = "يوجد إصدار جديد <b>" + esc(r.latest) + "</b>، وإصدارك الحالي " + esc(r.current) + ".<br>نزّل ملف التثبيت الجديد وثبّته فوق القديم، وتبقى بياناتك كما هي. يُستحسن تنزيل نسخة احتياطية قبل التحديث.";
+      } else { msg.textContent = "لديك أحدث إصدار (" + r.current + ")."; return; }
+      row.insertAdjacentHTML("afterbegin", '<button class="srx-btn pri" id="srxUpdGo">' + (r && r.ok ? "⬇ تنزيل التحديث" : "فتح صفحة التنزيل") + "</button>");
+      row.querySelector("#srxUpdGo").onclick = function () { A.openDownload(r.url); };
+    });
+  }
+
   /* ---------- injection into the app's pages ---------- */
-  var ICON = { lic: "🔑", install: "💻", tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
+  var ICON = { update: "🔄", lic: "🔑", install: "💻", tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
   function toolCard(id, color, title, desc, extra) {
     return '<a class="tcard2" href="#tools" data-srx="' + id + '" style="--c:#0E5C55;--tc:' + color + '"><span class="ti" style="font-size:24px">' + ICON[id] +
       '</span><span class="tx"><b>' + title + "</b><span>" + desc + "</span>" + (extra || "") + "</span></a>";
@@ -1304,6 +1321,7 @@
       var qrOn = opt("qr", "1") === "1", vOn = opt("voice", "1") === "1";
       first.insertAdjacentHTML("beforebegin", '<section class="tsec" id="srxTools" style="--c:#0E5C55"><h2 class="tsh"><span class="tse">✨</span>أدوات جديدة</h2><div class="tgrid2">' +
         '<a class="tcard2" href="#backup" style="--c:#0E5C55;--tc:#2f7a8c"><span class="ti" style="font-size:24px">👥</span><span class="tx"><b>العمل الجماعي بين المنسوبين</b><span>كل منسوب يرسل عمله، ويدمجه قائد المدرسة على جهازه، دون خادم ودون أن يطغى قديم على جديد.</span></span></a>' +
+        (window.__srApp ? toolCard("update", "#2f7a8c", "تحديث البرنامج", "تحقّق من وجود إصدار أحدث. لا يتصل البرنامج بالإنترنت إلا عند ضغطك هنا.") : "") +
         toolCard("lic", "#a0712b", "الاشتراك والتفعيل", "تجربة مجانية ٣٠ يومًا، ثم اشتراك لكل مدرسة برمز واحد لكل أجهزتها.", '<span class="srx-sw" id="srxLicStat"></span>') +
         (isInstalled() ? "" : toolCard("install", "#0e5c55", "تثبيت البرنامج على الجهاز", "أيقونة على جهازك تفتح السجلات في نافذة مستقلة وتعمل دون إنترنت.")) +
         toolCard("cards", "#0e5c55", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال فيُسجَّلون فورًا.") +
@@ -1338,7 +1356,8 @@
     if (c) {
       e.preventDefault();
       var id = c.getAttribute("data-srx");
-      if (id === "lic") openLicense();
+      if (id === "update") openUpdate();
+      else if (id === "lic") openLicense();
       else if (id === "install") openInstall();
       else if (id === "cards") openCards();
       else if (id === "tree") openTree();
