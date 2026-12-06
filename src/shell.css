@@ -426,3 +426,8 @@ html.srx-dark .hmc p,html.srx-dark .tkh small{color:var(--ink-soft)}
 }
 
 @media (pointer:coarse){.srx-hero-search kbd{display:none}}
+
+/* التاريخ الهجري داخل الجداول: صف واحد (يوم · شهر · سنة) */
+td .hdate{display:flex;flex-wrap:nowrap;gap:4px;align-items:center}
+td .hdate select.cell-in{flex:0 0 auto;width:auto;min-width:0;padding-inline:6px 22px;background-position:left 6px center}
+td:has(> .hdate){white-space:nowrap}
