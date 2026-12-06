@@ -930,6 +930,198 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     ".srx-missing{margin:8px 0 0;padding:6px 10px;border-radius:8px;background:var(--warn-bg,#fff2d9);color:var(--warn,#9a5b00);font-size:13px;font-weight:700}"
   ].join("\n");
 
+  /* ---------- 11) Team work: «أرسل عملي» / «استيراد ودمج» ----------
+     Every device keeps its own data. To combine the staff's work without any server, each device
+     logs which records ITS user changed and when (every write goes through B.db.doc(path)).
+     «أرسل عملي» packs only those records with their times; «استيراد ودمج» merges each record by
+     time: the newer side wins a conflict, lists keyed by id/name are unioned, newer deletions apply.
+     So a teacher's stale copy of attendance can never overwrite the deputy's newer register.
+     A snapshot is kept before every merge, with «تراجع عن آخر دمج». */
+  var CHG_KEY = "sr-x-changes", importAt = null;
+  var loadChg = function () { try { return JSON.parse(localStorage.getItem(CHG_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  var saveChg = function (c) { try { localStorage.setItem(CHG_KEY, JSON.stringify(c)); } catch (e) {} };
+  function logChange(path, at, deleted) {
+    var c = loadChg(); c[path] = { at: at || new Date().toISOString() }; if (deleted) c[path].del = 1; saveChg(c);
+  }
+  function wrapDb() {
+    var B = SR("B"); if (!B || !B.db || B.db.__srx || typeof B.db.doc !== "function") return;
+    var orig = B.db.doc.bind(B.db);
+    B.db.doc = function (path) {
+      var d = orig(path);
+      if (d && typeof d.set === "function" && /^(extra|pages|committees|assign|reports|config)\//.test(path)) {
+        var os = d.set.bind(d), od = d.delete && d.delete.bind(d);
+        d.set = function (v) { logChange(path, importAt); return os(v); };
+        if (od) d["delete"] = function () { logChange(path, importAt, true); return od(); };
+      }
+      return d;
+    };
+    B.db.__srx = 1;
+  }
+  setInterval(wrapDb, 1000); wrapDb();
+
+  function readPath(path) {      // current value of a record, as the app keeps it in memory
+    var B = SR("B") || {}, p = path.split("/"), k = p.slice(1).join("/");
+    if (path === "config/staff") return B.staff ? { list: B.staff } : undefined;
+    if (path === "config/school") return B.settings;
+    var map = { extra: B.extra, pages: B.overrides, committees: B.committees, assign: B.assign, reports: B.reports }[p[0]];
+    return map ? map[k] : undefined;
+  }
+  function writeMemory(path, val) {
+    var B = SR("B") || {}, p = path.split("/"), k = p.slice(1).join("/");
+    if (path === "config/staff") { B.staff = (val && val.list) || []; return; }
+    if (path === "config/school") { B.settings = val; return; }
+    var map = { extra: B.extra, pages: B.overrides, committees: B.committees, assign: B.assign, reports: B.reports }[p[0]];
+    if (map) { if (val == null) delete map[k]; else map[k] = val; }
+  }
+  var who = function () { var Q = SR("Q"); return { name: (Q && Q("perfme", "")) || "", role: (Q && Q("hubrole", "")) || "" }; };
+  var ROLE_AR = { principal: "قائد المدرسة", deputy: "الوكيل", teacher: "المعلم", counsel: "الموجه الطلابي", activity: "رائد النشاط", health: "الموجه الصحي", lab: "محضر المختبر", lrc: "أمين مصادر التعلم", all: "" };
+
+  function sendWork() {
+    var c = loadChg(), items = [];
+    Object.keys(c).forEach(function (path) {
+      var v = readPath(path);
+      if (c[path].del) items.push({ path: path, at: c[path].at, del: 1 });
+      else if (v !== undefined) items.push({ path: path, at: c[path].at, data: v });
+    });
+    var done = SR("ge") || {}, me = who();
+    if (!items.length && !Object.keys(done).length) { toast("لا يوجد عمل مسجّل على هذا الجهاز بعد."); return; }
+    var pack = { app: "school-records", kind: "sr-work", v: 1, at: new Date().toISOString(), from: me, school: ((SR("B") || {}).settings || {}).school || "", items: items, done: done };
+    var name = "عمل " + (me.name || "منسوب") + (ROLE_AR[me.role] ? " (" + ROLE_AR[me.role] + ")" : "") + " - " + new Date().toISOString().slice(0, 10);
+    saveFile(name, new Blob([JSON.stringify(pack)], { type: "application/json" }), "json");
+    setOpt("lastsend", new Date().toISOString());
+    renderTeam();
+  }
+
+  var SNAP_KEY = "sr-x-premerge";
+  function snapshotNow(res) {       // full copy before a merge, in IndexedDB (localStorage may be too small)
+    var B = SR("B") || {};
+    var added = res ? res.changes.filter(function (p) { return readPath(p) === undefined; }) : [];   // records the merge creates
+    var snap = { app: "school-records", v: 1, at: new Date().toISOString(), settings: B.settings, staff: B.staff, committees: B.committees, assign: B.assign, pages: B.overrides, reports: B.reports, extra: B.extra, done: SR("ge") || {}, chg: loadChg(), added: added };
+    return idb("put", SNAP_KEY, JSON.stringify(snap));
+  }
+  function idb(op, key, val) {
+    return new Promise(function (res, rej) {
+      var rq = indexedDB.open("sr-x", 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); };
+      rq.onerror = function () { rej(rq.error); };
+      rq.onsuccess = function () {
+        var tx = rq.result.transaction("kv", op === "get" ? "readonly" : "readwrite"), st = tx.objectStore("kv");
+        var r = op === "get" ? st.get(key) : op === "del" ? st.delete(key) : st.put(val, key);
+        tx.oncomplete = function () { res(r.result); }; tx.onerror = function () { rej(tx.error); };
+      };
+    });
+  }
+
+  function planMerge(packs) {     // decide, per record, what the merge would write
+    var c = loadChg(), plan = {}, done = {};
+    packs.forEach(function (pk) {
+      (pk.items || []).forEach(function (it) {
+        var cur = plan[it.path] || { at: (c[it.path] || {}).at || "", val: readPath(it.path), del: !!(c[it.path] || {}).del, from: [] };
+        var newer = String(it.at) > String(cur.at);
+        if (it.del) { if (newer) { cur.del = true; cur.val = undefined; cur.at = it.at; } }
+        else if (cur.del) { if (newer) { cur.val = it.data; cur.del = false; cur.at = it.at; } }      // a newer local delete stays deleted
+        else if (cur.val === undefined) { cur.val = it.data; if (newer) cur.at = it.at; }
+        else { cur.val = newer ? mergeVal(cur.val, it.data) : mergeVal(it.data, cur.val); if (newer) cur.at = it.at; }
+        cur.from.push(pk.from && pk.from.name || "");
+        plan[it.path] = cur;
+      });
+      Object.keys(pk.done || {}).forEach(function (k) { if (pk.done[k]) done[k] = 1; });
+    });
+    var changes = Object.keys(plan).filter(function (path) {
+      var before = readPath(path), p = plan[path];
+      return p.del ? before !== undefined : JSON.stringify(before) !== JSON.stringify(p.val);
+    });
+    var ge = SR("ge") || {}, newDone = Object.keys(done).filter(function (k) { return !ge[k]; });
+    return { plan: plan, changes: changes, newDone: newDone };
+  }
+  function applyMerge(res) {
+    var B = SR("B"); if (!B || !B.db) return Promise.reject();
+    var jobs = res.changes.map(function (path) {
+      var p = res.plan[path];
+      importAt = p.at;                       // keep the original edit time, so later sends stay correct
+      var d = B.db.doc(path), w = p.del ? d["delete"]() : d.set(path === "config/staff" ? { list: (p.val && p.val.list) || [], at: p.at } : p.val);
+      importAt = null;
+      writeMemory(path, p.del ? null : p.val);
+      return w;
+    });
+    var ge = SR("ge"); res.newDone.forEach(function (k) { ge[k] = 1; });
+    try { SR("Xr")(); } catch (e) {}
+    return Promise.all(jobs).then(function () { try { SR("xt")(); } catch (e) {} });
+  }
+  var LABEL = function (path) {
+    var p = path.split("/"), k = p.slice(1).join("/");
+    if (path === "config/staff") return "قائمة المنسوبين";
+    if (path === "config/school") return "بيانات المدرسة";
+    if (p[0] === "committees") { var cm = (SR("B") || {}).committees || {}, F = SR("Ft") || {}; return "لجنة: " + ((cm[k] && cm[k].name) || (F[k] && F[k].name) || k); }
+    if (p[0] === "pages") return "صفحة سجل معدّلة";
+    if (p[0] === "assign") return "إسناد";
+    if (p[0] === "reports") return "تقرير";
+    if (/^att_/.test(k)) { var ym = k.slice(4).split("_"); return "الغياب والتأخر · " + (["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"][+ym[1] - 1] || ym[1]) + " " + ym[0]; }
+    return { students: "قائمة الطلاب", grades: "الدرجات", minutes: "محاضر الاجتماعات", duty: "جدول المناوبة", tt: "الجدول المدرسي", timetable: "الجدول المدرسي", evidence: "الشواهد", behavior: "السلوك", tasks: "التكليفات", visits: "الزيارات الصفية", board: "الإعلانات", lessons: "تحضير الدروس", hw: "الواجبات", points: "نقاط السلوك" }[k] || "بيانات: " + k;
+  };
+  function importWork() {
+    var m = modal('<h2>📥 استيراد عمل الزملاء ودمجه</h2><p class="srx-sub">اختر ملفات «عمل …» التي أرسلها المنسوبون (يمكن اختيار عدة ملفات معًا). تُدمج في بيانات هذا الجهاز: في كل سجل يُعتمد التعديل الأحدث، وتُجمع القوائم دون حذف شيء. وتُحفظ نسخة من بيانات الجهاز قبل الدمج للتراجع عند الحاجة.</p>' +
+      '<label class="srx-file"><b>ملفات العمل</b><input type="file" accept=".json,application/json" multiple id="srxWorkFiles"><small id="srxWorkInfo"></small></label>' +
+      '<div class="srx-sum" id="srxWorkPlan" hidden></div>' +
+      '<div class="srx-row"><button class="srx-btn pri" id="srxWorkGo" disabled>دمج</button><button class="srx-btn" data-close>إغلاق</button></div>');
+    var res = null, packs = [];
+    m.el.querySelector("#srxWorkFiles").onchange = function (e) {
+      var files = Array.prototype.slice.call(e.target.files || []);
+      var info = m.el.querySelector("#srxWorkInfo"), planBox = m.el.querySelector("#srxWorkPlan"), go = m.el.querySelector("#srxWorkGo");
+      res = null; go.disabled = true; planBox.hidden = true; info.textContent = "جارٍ القراءة…";
+      Promise.all(files.map(function (f) { return f.text().then(function (t) { try { return JSON.parse(t); } catch (x) { return null; } }); })).then(function (list) {
+        packs = list.filter(function (p) { return p && p.app === "school-records" && p.kind === "sr-work"; });
+        var bad = list.length - packs.length;
+        info.textContent = packs.map(function (p) { return "✓ " + (p.from && p.from.name || "منسوب") + (ROLE_AR[p.from && p.from.role] ? " (" + ROLE_AR[p.from.role] + ")" : "") + " · " + AR((p.items || []).length) + " سجلًا"; }).join("   ") +
+          (bad ? "   ⚠️ " + AR(bad) + " ملف ليس ملف عمل من هذا الموقع" : "");
+        if (!packs.length) return;
+        res = planMerge(packs);
+        var groups = {}; res.changes.forEach(function (p) { var l = LABEL(p); groups[l] = (groups[l] || 0) + 1; });
+        var lines = Object.keys(groups).map(function (l) { return "• " + esc(l) + (groups[l] > 1 ? " (" + AR(groups[l]) + ")" : ""); });
+        if (res.newDone.length) lines.push("• صفحات منجزة جديدة (" + AR(res.newDone.length) + ")");
+        planBox.innerHTML = lines.length ? "<b>سيتغيّر على هذا الجهاز:</b><br>" + lines.join("<br>") : "<b>لا جديد:</b> كل ما في الملفات موجود على هذا الجهاز.";
+        planBox.hidden = false; go.disabled = !lines.length;
+      });
+    };
+    m.el.querySelector("#srxWorkGo").onclick = function () {
+      if (!res) return;
+      var go = this; go.disabled = true; go.textContent = "جارٍ الدمج…";
+      snapshotNow(res).then(function () { return applyMerge(res); }).then(function () {
+        setOpt("lastmerge", new Date().toISOString());
+        toast("✓ دُمج عمل " + AR(packs.length) + (packs.length > 2 ? " منسوبين" : packs.length === 2 ? " منسوبَين" : " منسوب"));
+        m.close(); renderTeam();
+      }).catch(function () { go.textContent = "دمج"; go.disabled = false; toast("تعذّر الدمج؛ لم يتغيّر شيء على هذا الجهاز"); });
+    };
+  }
+  function undoMerge() {
+    idb("get", SNAP_KEY).then(function (s) {
+      if (!s) { toast("لا توجد نسخة محفوظة قبل آخر دمج."); return; }
+      if (!window.confirm("استرجاع بيانات هذا الجهاز كما كانت قبل آخر دمج؟")) return;
+      var snap = JSON.parse(s), $m = SR("$m"), st = document.createElement("span"), B = SR("B");
+      var file = new File([JSON.stringify(Object.assign({}, snap, { chg: undefined, added: undefined }))], "snap.json");
+      var drop = (snap.added || []).map(function (path) { writeMemory(path, null); return B.db.doc(path)["delete"](); });   // remove what the merge added
+      return Promise.all(drop).then(function () { return $m(file, st); }).then(function () {
+        saveChg(snap.chg || {}); return idb("del", SNAP_KEY);
+      }).then(function () { setOpt("lastmerge", ""); toast("✓ استُرجعت البيانات كما كانت قبل الدمج"); try { SR("xt")(); } catch (e) {} renderTeam(); });
+    }).catch(function () { toast("تعذّر التراجع"); });
+  }
+  function fmtWhen(iso) { if (!iso) return ""; try { var O = SR("O"); return O(iso.slice(0, 10)); } catch (e) { return iso.slice(0, 10); } }
+  function renderTeam() {
+    var box = document.getElementById("srxTeam"); if (!box) return;
+    var n = Object.keys(loadChg()).length, last = opt("lastsend", ""), lm = opt("lastmerge", "");
+    box.querySelector("#srxTeamStat").textContent = "السجلات المعدّلة على هذا الجهاز: " + AR(n) + (last ? " · آخر إرسال " + fmtWhen(last) : " · لم يُرسَل العمل بعد");
+    var u = box.querySelector("#srxUndoMerge"); if (u) u.hidden = !lm;
+  }
+  function teamCard() {
+    return '<section class="card" id="srxTeam"><h2>👥 العمل الجماعي بين المنسوبين</h2>' +
+      '<p class="status">يعمل كل منسوب على جهازه، ثم يرسل عمله إلى قائد المدرسة (أو من يجمع العمل) عبر حساب Microsoft Teams أو OneDrive الرسمي للمدرسة. يُرسَل ما عدّلتَه أنت فقط مع وقت كل تعديل، فلا تطغى نسخة قديمة على عمل زميل أحدث.</p>' +
+      '<p class="status" id="srxTeamStat"></p>' +
+      '<div class="row-actions"><button class="btn primary" type="button" id="srxSendWork">📤 أرسل عملي</button>' +
+      '<button class="btn" type="button" id="srxImportWork">📥 استيراد عمل الزملاء ودمجه</button>' +
+      '<button class="btn" type="button" id="srxUndoMerge" hidden>↩ تراجع عن آخر دمج</button></div>' +
+      '<p class="status" style="font-size:13px">تنبيه: الحذف من داخل القوائم (مثل حذف طالب من قائمة) لا ينتقل بالدمج؛ احذفه من جهاز من يجمع العمل.</p></section>';
+  }
+
   /* ---------- injection into the app's pages ---------- */
   var ICON = { tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
   function toolCard(id, color, title, desc, extra) {
@@ -943,6 +1135,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     if (first && /^#tools$/.test(location.hash) && !document.getElementById("srxTools")) {
       var qrOn = opt("qr", "1") === "1", vOn = opt("voice", "1") === "1";
       first.insertAdjacentHTML("beforebegin", '<section class="tsec" id="srxTools" style="--c:#0E5C55"><h2 class="tsh"><span class="tse">✨</span>أدوات جديدة</h2><div class="tgrid2">' +
+        '<a class="tcard2" href="#backup" style="--c:#0E5C55;--tc:#2f7a8c"><span class="ti" style="font-size:24px">👥</span><span class="tx"><b>العمل الجماعي بين المنسوبين</b><span>كل منسوب يرسل عمله، ويدمجه قائد المدرسة على جهازه، دون خادم ودون أن يطغى قديم على جديد.</span></span></a>' +
         toolCard("cards", "#0e5c55", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال فيُسجَّلون فورًا.") +
         toolCard("tree", "#2e9e5b", "شجرة الإنجاز", "صورة لإنجاز مدرستك: ورقة لكل سجل تخضرّ مع إنجازه، جاهزة للمشاركة.") +
         toolCard("merge", "#3d7eb9", "دمج نسختين احتياطيتين", "اجمع عمل أكثر من جهاز (القائد والوكيل مثلًا) في ملف واحد.") +
@@ -957,6 +1150,8 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     if (TTS && mhead && /^#morning$/.test(location.hash) && !document.getElementById("srxListen")) {
       mhead.insertAdjacentHTML("beforeend", '<div class="row-actions srx-speakers"><button type="button" class="btn primary" id="srxListen">🔊 استمع إلى ملخص اليوم</button></div>');
     }
+    var bhead = document.querySelector(".panel-page > header");
+    if (bhead && /^#backup$/.test(location.hash) && !document.getElementById("srxTeam")) { bhead.insertAdjacentHTML("afterend", teamCard()); renderTeam(); }
     var rtools = document.querySelector(".paper .ph .tools");
     if (rtools && /^#r-/.test(location.hash) && !rtools.querySelector("#srxShare") && window.CompressionStream) {
       rtools.insertAdjacentHTML("beforeend", '<button class="btn" id="srxShare" type="button">🔗 مشاركة للاطلاع</button>');
@@ -986,6 +1181,9 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     if (e.target.closest("#srxScanBtn")) openScanner();
     if (e.target.closest("#srxShare")) openShare();
     if (e.target.closest("#srxListen")) speakMorning();
+    if (e.target.closest("#srxSendWork")) sendWork();
+    if (e.target.closest("#srxImportWork")) importWork();
+    if (e.target.closest("#srxUndoMerge")) undoMerge();
   });
   new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
   addEventListener("hashchange", function () { setTimeout(inject, 50); setTimeout(inject, 400); setTimeout(inject, 1200); });
