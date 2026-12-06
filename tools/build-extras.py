@@ -34,6 +34,26 @@ if MARK not in app:
     assert app.count(PAGES_FROM) == 1
     app = app.replace(PAGES_FROM, PAGES_FROM + PAGES_HOOK)
 
+# d) No outside calls: analytics off, PDF libraries and the font served from this site.
+GF = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap"
+LOCAL = [
+    ('function of(){if(!En)return;', 'function of(){return;if(!En)return;'),                  # GoatCounter loader
+    ('},En&&Promise.all([1,2,3,4,5].map(s=>fetch("https://"+zo+".goatcounter.com', '},!1&&Promise.all([1,2,3,4,5].map(s=>fetch("https://"+zo+".goatcounter.com'),
+    ('Cd("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js")', 'Cd(new URL("vendor/html2canvas-1.4.1.min.js",document.baseURI).href)'),
+    ('Cd("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")', 'Cd(new URL("vendor/jspdf-2.5.1.umd.min.js",document.baseURI).href)'),
+    ('for(const e of["https://cdn.jsdelivr.net/npm/pdfjs-dist@"+A+"/build/","https://unpkg.com/pdfjs-dist@"+A+"/build/"])',
+     'for(const e of[new URL("vendor/pdfjs-"+A+"/",document.baseURI).href])'),
+]
+for old, new in LOCAL:
+    if new not in app:
+        assert app.count(old) == 1, old[:50]
+        app = app.replace(old, new)
+# print templates are single-quoted strings: '<!doctype html>…<link rel="stylesheet" href="GF">…'
+while GF in app:
+    i = app.index(GF)
+    assert app[:i].endswith('<link rel="stylesheet" href="') and app.rfind("'", 0, i) > app.rfind("`", 0, i), "font link not in a single-quoted template"
+    app = app[:i] + "'+new URL(\"fonts/plex.css\",document.baseURI).href+'" + app[i + len(GF):]
+
 new_app = "app." + h10(app) + ".js"
 if new_app != app_name:
     open(P(new_app), "w", encoding="utf-8").write(app)
@@ -106,6 +126,6 @@ open(P("view.html"), "w", encoding="utf-8").write(vh)
 
 assets = json.load(open(P("assets.json")))
 assets["app"], assets["extras"] = new_app, ex_name
-assets["more"] = [jsqr_name, font_name, "view.html", site_css_name, view_css_name, view_js_name]   # fetched in the background for offline use
+assets["more"] = ["fonts/plex.css"] + sorted("fonts/" + f for f in os.listdir(P("fonts")) if f.endswith(".woff2")) + ["vendor/html2canvas-1.4.1.min.js", "vendor/jspdf-2.5.1.umd.min.js", jsqr_name, font_name, "view.html", site_css_name, view_css_name, view_js_name]   # fetched in the background for offline use
 json.dump(assets, open(P("assets.json"), "w"), indent=0)
 print("app:", new_app, "| extras:", ex_name, f"({len(bundle.encode())//1024} KB)")

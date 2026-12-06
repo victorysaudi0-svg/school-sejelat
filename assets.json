@@ -1,5 +1,5 @@
 {
-"app": "app.82c673bae0.js",
+"app": "app.87af941a7b.js",
 "img": [
 "img/007bc1349962.jpg",
 "img/0956e962df78.jpg",
@@ -97,6 +97,15 @@
 ],
 "extras": "extras.234c4b959e.js",
 "more": [
+"fonts/plex.css",
+"fonts/plex-arabic-400-arabic.woff2",
+"fonts/plex-arabic-400-latin.woff2",
+"fonts/plex-arabic-500-arabic.woff2",
+"fonts/plex-arabic-500-latin.woff2",
+"fonts/plex-arabic-700-arabic.woff2",
+"fonts/plex-arabic-700-latin.woff2",
+"vendor/html2canvas-1.4.1.min.js",
+"vendor/jspdf-2.5.1.umd.min.js",
 "jsqr.80ce3eb485.js",
 "sr-icons.e4ce3a9d69.woff",
 "view.html",
