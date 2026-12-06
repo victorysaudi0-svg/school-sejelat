@@ -82,6 +82,9 @@
     ".srx-box{background:var(--sheet,#fff);color:var(--ink,#14211f);border-radius:18px;max-width:720px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px;box-shadow:0 20px 60px #0006}",
     ".srx-box h2{margin:0 0 6px;font-size:20px}.srx-box p.srx-sub{margin:0 0 14px;opacity:.75;font-size:14px;line-height:1.7}",
     ".srx-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}",
+    ".srx-licbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:7px 14px;background:#f4efe3;color:#5b4520;font-size:14px;border-bottom:1px solid #e6dcc4}.srx-licbar button{font:inherit;font-size:13px;border:1px solid #a0712b;background:#fff;color:#7a5418;border-radius:999px;padding:3px 14px;cursor:pointer}.srx-licbar.is-locked{background:#fbeae6;color:#7d2f22;border-color:#efc9c0}.srx-licbar.is-locked button{background:#0E5C55;border-color:#0E5C55;color:#fff}",
+    "@media print{body.srx-locked>*{display:none!important}body.srx-locked:before{content:'البرنامج للاطلاع فقط حتى تفعيل الاشتراك';display:block;padding:40px;font-size:20px;text-align:center}}",
+    ".srx-steps{margin:0 0 12px;padding-inline-start:22px;line-height:1.9;font-size:15px}.srx-steps li{margin-bottom:4px}a.srx-btn{text-decoration:none;display:inline-flex;align-items:center}",
     ".srx-btn{font:inherit;font-weight:700;border-radius:10px;padding:10px 16px;border:1px solid var(--rule,#d5ddd9);background:var(--sheet,#fff);color:inherit;cursor:pointer}",
     ".srx-btn.pri{background:#0e5c55;border-color:#0e5c55;color:#fff}.srx-btn:disabled{opacity:.5;cursor:default}",
     ".srx-file{display:block;border:1.5px dashed var(--rule,#c9d3cf);border-radius:12px;padding:12px;margin-top:10px;font-size:14px}",
@@ -141,11 +144,15 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
 
+  /* Public address of the site. Inside the desktop app (app://) links and QR codes still point to the web site. */
+  var PUBLIC_SITE = "https://victorysaudi0-svg.github.io/school-sejelat/";
+  function siteBase() { return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : PUBLIC_SITE; }
+
   /* ---------- 1) QR code on PDFs ---------- */
   function pageUrl() {
     var h = location.hash || "";
     if (!/^#r-[\w-]+/.test(h)) return "";
-    return location.origin + location.pathname + h.match(/^#r-[\w-]+/)[0];
+    return siteBase() + h.match(/^#r-[\w-]+/)[0];
   }
   function qrSrc(url) { var q = window.qrcode(0, "M"); q.addData(url); q.make(); return q.createDataURL(8, 0); }
   function qrBlock(url) {
@@ -646,7 +653,7 @@
     };
     var stream = new Blob([JSON.stringify(payload)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
     return new Response(stream).arrayBuffer().then(function (buf) {
-      return { url: new URL("view.html", location.href).href.split("#")[0].split("?")[0] + "#d=" + b64url(buf), pages: pages.length };
+      return { url: siteBase().replace(/[^/]*$/, "") + "view.html" + "#d=" + b64url(buf), pages: pages.length };
     });
   }
   function openShare() {
@@ -947,8 +954,8 @@
       var d = orig(path);
       if (d && typeof d.set === "function" && /^(extra|pages|committees|assign|reports|config)\//.test(path)) {
         var os = d.set.bind(d), od = d.delete && d.delete.bind(d);
-        d.set = function (v) { logChange(path, importAt); return os(v); };
-        if (od) d["delete"] = function () { logChange(path, importAt, true); return od(); };
+        d.set = function (v) { if (locked()) { nag(); return Promise.resolve(); } logChange(path, importAt); return os(v); };
+        if (od) d["delete"] = function () { if (locked()) { nag(); return Promise.resolve(); } logChange(path, importAt, true); return od(); };
       }
       return d;
     };
@@ -1119,8 +1126,172 @@
       '<p class="status" style="font-size:13px">تنبيه: الحذف من داخل القوائم (مثل حذف طالب من قائمة) لا ينتقل بالدمج؛ احذفه من جهاز من يجمع العمل.</p></section>';
   }
 
+
+  /* ---------- 12) Install as an app ---------- */
+  var installEvt = null, SETUP_URL = "https://github.com/victorysaudi0-svg/school-sejelat/releases/latest";
+  addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; });
+  addEventListener("appinstalled", function () { installEvt = null; toast("✓ ثُبّت البرنامج، وتجده بين برامج جهازك"); var c = document.querySelector('[data-srx="install"]'); if (c) c.remove(); });
+  function isInstalled() {
+    return window.__srDesktop || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  }
+  function platform() {
+    var u = navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return "ios";
+    if (/Android/.test(u)) return "android";
+    if (/Macintosh/.test(u)) return /Chrome|Edg\//.test(u) ? "chromium" : "mac";
+    return "chromium";
+  }
+  var STEPS = {
+    ios: ["افتح الموقع في Safari.", "اضغط زر المشاركة ⬆️ أسفل الشاشة.", "اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»."],
+    android: ["افتح الموقع في Chrome.", "اضغط القائمة ⋮ أعلى الشاشة.", "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»."],
+    mac: ["من شريط القوائم في Safari افتح «ملف».", "اختر «إضافة إلى Dock» ثم «إضافة».", "يظهر البرنامج في الـDock وفي مجلد التطبيقات."],
+    chromium: ["في Edge أو Chrome اضغط أيقونة التثبيت ⊕ في آخر شريط العنوان.", "أو من القائمة ⋯ اختر «التطبيقات» ثم «تثبيت هذا الموقع كتطبيق».", "يظهر البرنامج في قائمة ابدأ وعلى سطح المكتب."]
+  };
+  function openInstall() {
+    if (installEvt) {
+      var ev = installEvt; installEvt = null;
+      ev.prompt(); (ev.userChoice || Promise.resolve({})).then(function (r) { if (r.outcome !== "accepted") installEvt = ev; });
+      return;
+    }
+    var pf = platform(), desk = pf === "chromium" || pf === "mac";
+    var m = modal('<h2>💻 تثبيت البرنامج على جهازك</h2><p class="srx-sub">بعد التثبيت يفتح البرنامج من أيقونة على جهازك في نافذة مستقلة، ويعمل دون إنترنت، ويتحدّث وحده. بياناتك تبقى كما هي.</p>' +
+      '<ol class="srx-steps">' + STEPS[pf].map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ol>" +
+      (desk ? '<p class="srx-sub">إن طلبت تقنية المدرسة ملف تثبيت (setup) لويندوز أو ماك، فهو متاح للتنزيل. البيانات في البرنامج المثبَّت بالملف منفصلة عن بيانات المتصفح، فانقلها بالنسخة الاحتياطية.</p>' : "") +
+      '<div class="srx-row">' + (desk ? '<a class="srx-btn" href="' + SETUP_URL + '" target="_blank" rel="noopener">⬇ ملف التثبيت (setup)</a>' : "") + '<button class="srx-btn pri" data-close>تم</button></div>');
+    return m;
+  }
+
+
+  /* ---------- 13) Trial and subscription (no server) ----------
+     30-day trial from first use on this device, then the school enters an activation code.
+     A code is "SR1.<payload>.<signature>": payload "v1|school|expiry|plan|issued", signed (ECDSA P-256)
+     with a private key only the owner holds; the site checks it with the public key below, offline.
+     A code works on every device of the school named in it. Without a valid code the site is read-only:
+     records stay visible and the backup can still be downloaded. */
+  var LIC_PUB = {"key_ops":["verify"],"ext":true,"kty":"EC","x":"96ALPdgBt4q9jziB600rEcOdBzeQ4ubjJivGDFd7gPM","y":"FPBDunYZk7xqo2GyYB231KK2Ld2-WY3T-Icienb2lks","crv":"P-256"}, TRIAL_DAYS = 30, DAY = 864e5;
+  var licState = { mode: "trial", days: TRIAL_DAYS }, licInfo = null;
+  function licGet(k) { try { return localStorage.getItem("sr-x-lic-" + k) || ""; } catch (e) { return ""; } }
+  function licSet(k, v) { try { localStorage.setItem("sr-x-lic-" + k, v); } catch (e) {} idb("put", "lic-" + k, v).catch(function () {}); }
+  function normName(s) {
+    return String(s || "").replace(/[ً-ٰٟـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/[^ء-يa-z0-9]/gi, "").toLowerCase();
+  }
+  function ub64(t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function verifyCode(code) {
+    var m = /^SR1\.([\w-]+)\.([\w-]+)$/.exec(String(code || "").replace(/\s+/g, ""));
+    if (!m || !window.crypto || !crypto.subtle) return Promise.resolve(null);
+    var data, sig; try { data = ub64(m[1]); sig = ub64(m[2]); } catch (e) { return Promise.resolve(null); }
+    return crypto.subtle.importKey("jwk", LIC_PUB, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
+      .then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, sig, data); })
+      .then(function (ok) {
+        if (!ok) return null;
+        var f = new TextDecoder().decode(data).split("|");
+        return f[0] === "v1" ? { school: f[1], exp: f[2], plan: f[3], issued: f[4], code: m[0] } : null;
+      }).catch(function () { return null; });
+  }
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function schoolName() { var B = SR("B"); return (B && B.settings && B.settings.school) || ""; }
+  /* Never let the clock go backwards: remember the latest date seen. */
+  function nowDay() {
+    var t = todayISO(), seen = licGet("seen");
+    if (seen && seen > t) t = seen; else licSet("seen", t);
+    return t;
+  }
+  function licCompute() {
+    var now = nowDay(), first = licGet("first");
+    if (!first) { first = now; licSet("first", first); }
+    if (licInfo) {
+      var same = normName(licInfo.school) === normName(schoolName());
+      if (same && licInfo.exp >= now) { licState = { mode: "active", info: licInfo, days: Math.round((Date.parse(licInfo.exp) - Date.parse(now)) / DAY) }; return; }
+      licState = { mode: "locked", why: same ? "expired" : "school", info: licInfo }; return;
+    }
+    var left = TRIAL_DAYS - Math.floor((Date.parse(now) - Date.parse(first)) / DAY);
+    licState = left > 0 ? { mode: "trial", days: left } : { mode: "locked", why: "trial" };
+  }
+  function locked() { return licState.mode === "locked"; }
+  function licLoad() {
+    /* The trial start is the earliest date kept in either store, so clearing one does not restart it. */
+    return Promise.all(["first", "seen", "code"].map(function (k) { return idb("get", "lic-" + k).catch(function () { return ""; }); })).then(function (v) {
+      if (v[0] && (!licGet("first") || v[0] < licGet("first"))) licSet("first", v[0]);
+      if (v[1] && v[1] > licGet("seen")) licSet("seen", v[1]);
+      if (v[2] && !licGet("code")) licSet("code", v[2]);
+      return licGet("code") ? verifyCode(licGet("code")) : null;
+    }).then(function (info) { licInfo = info; licCompute(); licPaint(); });
+  }
+  function ownerWa() { var a = document.getElementById("waLink"), m = a && /wa\.me\/(\d{9,})/.exec(a.href); return m ? m[1] : ""; }
+  function fmtDay(iso) { try { return SR("O")(iso); } catch (e) { return iso; } }
+  function licText() {
+    var st = licState;
+    if (st.mode === "active") return "الاشتراك مفعّل لمدرسة «" + st.info.school + "» حتى " + fmtDay(st.info.exp) + (st.days <= 14 ? " · بقي " + AR(st.days) + " يومًا" : "");
+    if (st.mode === "trial") return "الفترة التجريبية المجانية: بقي " + AR(st.days) + (st.days === 1 ? " يوم" : st.days === 2 ? " يومان" : st.days <= 10 ? " أيام" : " يومًا");
+    if (st.why === "school") return "رمز الاشتراك لمدرسة «" + st.info.school + "»، واسم المدرسة في «بيانات المدرسة» مختلف. البرنامج للاطلاع فقط.";
+    if (st.why === "expired") return "انتهى الاشتراك في " + fmtDay(st.info.exp) + ". البرنامج للاطلاع فقط حتى التجديد.";
+    return "انتهت الفترة التجريبية. البرنامج للاطلاع فقط حتى تفعيل الاشتراك.";
+  }
+  function licPaint() {
+    document.body.classList.toggle("srx-locked", locked());
+    var bar = document.getElementById("srxLicBar"), show = locked() || licState.mode === "trial" || licState.days <= 14;
+    if (!show) { if (bar) bar.remove(); }
+    else {
+      if (!bar) { bar = document.createElement("div"); bar.id = "srxLicBar"; bar.setAttribute("role", "status"); document.body.insertBefore(bar, document.body.firstChild); }
+      bar.className = "srx-licbar" + (locked() ? " is-locked" : "");
+      bar.innerHTML = "<span>" + esc(licText()) + '</span><button type="button" data-srx="lic">' + (licState.mode === "active" ? "تجديد" : "تفعيل الاشتراك") + "</button>";
+    }
+    var st = document.getElementById("srxLicStat"); if (st) st.textContent = licText();
+  }
+  function openLicense() {
+    var sn = schoolName(), wa = ownerWa();
+    var msg = "السلام عليكم، أرغب في الاشتراك في برنامج «السجلات المدرسية» لفصل دراسي.\nاسم المدرسة: " + (sn || "……") + "\nالمدينة: ……";
+    var m = modal('<h2>🔑 الاشتراك والتفعيل</h2><p class="srx-sub" id="srxLicMsg">' + esc(licText()) + "</p>" +
+      '<p class="srx-sub">الاشتراك لكل مدرسة لا لكل جهاز: رمز واحد يُفعِّل البرنامج على أجهزة القائد والوكيل والمعلمين جميعًا. يرتبط الرمز باسم المدرسة' +
+      (sn ? " «<b>" + esc(sn) + "</b>»" : "") + ' كما هو في «بيانات المدرسة».</p>' +
+      (sn ? "" : '<p class="srx-sub" style="color:#a3402e">اكتب اسم مدرستك أولًا في «بيانات المدرسة»، ثم اطلب الرمز.</p>') +
+      '<label class="srx-file"><b>رمز التفعيل</b><input type="text" id="srxLicCode" dir="ltr" autocomplete="off" spellcheck="false" placeholder="SR1.…"><small id="srxLicErr"></small></label>' +
+      '<div class="srx-row"><button class="srx-btn pri" id="srxLicGo">تفعيل</button>' +
+      '<a class="srx-btn" target="_blank" rel="noopener" href="https://wa.me/' + wa + "?text=" + encodeURIComponent(msg) + '">💬 طلب رمز عبر واتساب</a>' +
+      '<button class="srx-btn" data-close>إغلاق</button></div>');
+    m.el.querySelector("#srxLicGo").onclick = function () {
+      var code = m.el.querySelector("#srxLicCode").value, err = m.el.querySelector("#srxLicErr");
+      err.textContent = "جارٍ التحقق…";
+      verifyCode(code).then(function (info) {
+        if (!info) { err.textContent = "⚠️ الرمز غير صحيح. انسخه كاملًا كما وصلك."; return; }
+        if (normName(info.school) !== normName(schoolName())) { err.textContent = "⚠️ هذا الرمز لمدرسة «" + info.school + "». اكتب اسم المدرسة نفسه في «بيانات المدرسة» ثم أعد المحاولة."; return; }
+        if (info.exp < nowDay()) { err.textContent = "⚠️ انتهت صلاحية هذا الرمز في " + fmtDay(info.exp) + "."; return; }
+        licSet("code", info.code); licInfo = info; licCompute(); licPaint();
+        m.el.querySelector("#srxLicMsg").textContent = licText(); err.textContent = "✓ فُعّل الاشتراك، شكرًا لك";
+        toast("✓ فُعّل الاشتراك حتى " + fmtDay(info.exp));
+      });
+    };
+    return m;
+  }
+  /* Read-only mode: navigation, reading and downloading the backup stay allowed; editing, printing and exports do not. */
+  function licAllowed(el) {
+    if (el.closest(".srx-ov, #srxLicBar")) return true;
+    if (el.closest("a[href]") && !el.closest("a[download], a[data-srx]")) return true;
+    if (el.closest('[data-srx="lic"], [data-srx="install"]')) return true;
+    if (el.closest("nav, [role=tablist], .tabs, .tabs2, .srx-speakers")) return true;
+    if (el.closest('input[type="search"]')) return true;
+    var b = el.closest("button"); if (b && /إعدادات القراءة|التنبيهات|القائمة|إغلاق|السابق|التالي|نزّل نسخة|تنزيل نسخة|تنزيل النسخة/.test((b.getAttribute("aria-label") || "") + b.textContent)) return true;
+    return false;
+  }
+  var lastNag = 0;
+  function nag() { var t = Date.now(); if (t - lastNag > 4000) { lastNag = t; toast("البرنامج للاطلاع فقط — فعّل الاشتراك للتعديل والطباعة"); } }
+  function guard(e) {
+    if (!locked()) return;
+    var el = e.target && e.target.closest ? e.target : null; if (!el) return;
+    if (e.type === "click") {
+      if (licAllowed(el)) return;
+      if (!el.closest("button, input, select, textarea, label, [contenteditable], [role=button], [onclick], .att, td, a")) return;
+    } else if (el.closest('.srx-ov, input[type="search"]')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); nag();
+  }
+  ["click", "beforeinput", "paste", "drop", "change"].forEach(function (t) { document.addEventListener(t, guard, true); });
+  addEventListener("keydown", function (e) { if (locked() && (e.ctrlKey || e.metaKey) && /^p$/i.test(e.key)) { e.preventDefault(); nag(); } }, true);
+  setInterval(function () { var was = licState.mode; licCompute(); if (licState.mode !== was) licPaint(); }, 60000);
+  licLoad();
+
   /* ---------- injection into the app's pages ---------- */
-  var ICON = { tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
+  var ICON = { lic: "🔑", install: "💻", tree: "🌳", merge: "🔀", qr: "▦", voice: "🎤", cards: "🪪" };
   function toolCard(id, color, title, desc, extra) {
     return '<a class="tcard2" href="#tools" data-srx="' + id + '" style="--c:#0E5C55;--tc:' + color + '"><span class="ti" style="font-size:24px">' + ICON[id] +
       '</span><span class="tx"><b>' + title + "</b><span>" + desc + "</span>" + (extra || "") + "</span></a>";
@@ -1133,6 +1304,8 @@
       var qrOn = opt("qr", "1") === "1", vOn = opt("voice", "1") === "1";
       first.insertAdjacentHTML("beforebegin", '<section class="tsec" id="srxTools" style="--c:#0E5C55"><h2 class="tsh"><span class="tse">✨</span>أدوات جديدة</h2><div class="tgrid2">' +
         '<a class="tcard2" href="#backup" style="--c:#0E5C55;--tc:#2f7a8c"><span class="ti" style="font-size:24px">👥</span><span class="tx"><b>العمل الجماعي بين المنسوبين</b><span>كل منسوب يرسل عمله، ويدمجه قائد المدرسة على جهازه، دون خادم ودون أن يطغى قديم على جديد.</span></span></a>' +
+        toolCard("lic", "#a0712b", "الاشتراك والتفعيل", "تجربة مجانية ٣٠ يومًا، ثم اشتراك لكل مدرسة برمز واحد لكل أجهزتها.", '<span class="srx-sw" id="srxLicStat"></span>') +
+        (isInstalled() ? "" : toolCard("install", "#0e5c55", "تثبيت البرنامج على الجهاز", "أيقونة على جهازك تفتح السجلات في نافذة مستقلة وتعمل دون إنترنت.")) +
         toolCard("cards", "#0e5c55", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال فيُسجَّلون فورًا.") +
         toolCard("tree", "#2e9e5b", "شجرة الإنجاز", "صورة لإنجاز مدرستك: ورقة لكل سجل تخضرّ مع إنجازه، جاهزة للمشاركة.") +
         toolCard("merge", "#3d7eb9", "دمج نسختين احتياطيتين", "اجمع عمل أكثر من جهاز (القائد والوكيل مثلًا) في ملف واحد.") +
@@ -1149,6 +1322,8 @@
     }
     var bhead = document.querySelector(".panel-page > header");
     if (bhead && /^#backup$/.test(location.hash) && !document.getElementById("srxTeam")) { bhead.insertAdjacentHTML("afterend", teamCard()); renderTeam(); }
+    if (document.getElementById("srxLicStat") && !document.getElementById("srxLicStat").textContent) licPaint();
+    if (!document.getElementById("srxLicBar") && (locked() || licState.mode === "trial")) licPaint();
     var rtools = document.querySelector(".paper .ph .tools");
     if (rtools && /^#r-/.test(location.hash) && !rtools.querySelector("#srxShare") && window.CompressionStream) {
       rtools.insertAdjacentHTML("beforeend", '<button class="btn" id="srxShare" type="button">🔗 مشاركة للاطلاع</button>');
@@ -1163,7 +1338,9 @@
     if (c) {
       e.preventDefault();
       var id = c.getAttribute("data-srx");
-      if (id === "cards") openCards();
+      if (id === "lic") openLicense();
+      else if (id === "install") openInstall();
+      else if (id === "cards") openCards();
       else if (id === "tree") openTree();
       else if (id === "merge") openMerge();
       else if (id === "qr" || id === "voice") {
