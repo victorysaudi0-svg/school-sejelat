@@ -12,6 +12,11 @@ import json, sys, hashlib, os, re
 raw = json.load(open(sys.argv[1], encoding="utf-8"))
 index = json.load(open(sys.argv[2], encoding="utf-8")) if len(sys.argv) > 2 and os.path.exists(sys.argv[2]) else {}
 root = os.path.join(os.path.dirname(__file__), "..", "..")
+# hand corrections per file, kept across rebuilds: overrides/<id>.json
+# {"pages": {"<n>": {"title": …, "count": fields the analysis gives, "set": {"<i>": box}, "add": [box, …]}}}
+fixdir = os.path.join(os.path.dirname(__file__), "overrides")
+fixes = {os.path.splitext(n)[0]: json.load(open(os.path.join(fixdir, n), encoding="utf-8"))
+         for n in sorted(os.listdir(fixdir)) if n.endswith(".json")} if os.path.isdir(fixdir) else {}
 
 def overlaps(a, b):
     return not (a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1])
@@ -69,9 +74,16 @@ for f in raw["files"]:
                 x, y, w, h = head[k]
                 fields.append([round(max(4, x - 92), 1), y - 1, 88, h + 2, k])
         fields.sort(key=lambda g: (round(g[1] / 4), -g[0]))
+        fix = fixes.get(f["id"], {}).get("pages", {}).get(str(p["n"]), {})
+        if "count" in fix and fix["count"] != len(fields):
+            sys.exit(f"overrides/{f['id']}.json page {p['n']}: the analysis gives {len(fields)} fields, the corrections "
+                     f"were made for {fix['count']}; saved values would land in other fields. Check the corrections first.")
+        for i, box in fix.get("set", {}).items():
+            fields[int(i)] = box
+        fields += fix.get("add", [])
         pages.append({
             "n": p["n"], "w": p["w"], "h": p["h"], "o": p["o"], "size": p["size"],
-            "title": p["title"], "head": {k: head[k] for k in ("school", "region") if k in head},
+            "title": fix.get("title", p["title"]), "head": {k: head[k] for k in ("school", "region") if k in head},
             "fields": fields,
         })
         tot_fields += len(fields)
