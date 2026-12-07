@@ -1,4 +1,4 @@
-// node tools/pdf-simplify/compare.mjs <file id> <pages e.g. 1,2,6> <out dir> -> <out>/cmp-<id>-<n>.png (simple | original)
+// node tools/pdf-simplify/compare.mjs <file id> <pages e.g. 1,2,6> <out dir> -> <out>/cmp-<id>-<n>.png (simple | original) — FRAC=1 for the whole page (default: top 62%)
 import { open } from "./cdp.mjs"; import { writeFileSync } from "node:fs";
 const fid = process.argv[2], pages = (process.argv[3] || "1").split(",").map(Number), OUT = (process.argv[4] || ".") + "/";
 const BASE = process.env.BASE || "http://localhost:5320/";
@@ -13,7 +13,7 @@ const res = await ev(`(async () => {
       const pg = await d.getPage(n), vp = pg.getViewport({ scale: 1.6 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: g, viewport: vp }).promise; cv.push(c);
     }
-    const H = Math.round(cv[0].height * 0.62), k = document.createElement('canvas'); k.width = cv[0].width * 2 + 16; k.height = H;
+    const H = Math.round(cv[0].height * ${+(process.env.FRAC || 0.62)}), k = document.createElement('canvas'); k.width = cv[0].width * 2 + 16; k.height = H;
     const g = k.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, k.width, k.height);
     g.drawImage(cv[0], 0, 0, cv[0].width, H, cv[0].width + 16, 0, cv[0].width, H); g.drawImage(cv[1], 0, 0, cv[1].width, H, 0, 0, cv[1].width, H);
     out.imgs[n] = k.toDataURL('image/png');

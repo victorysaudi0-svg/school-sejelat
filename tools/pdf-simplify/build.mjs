@@ -8,17 +8,22 @@ const SITE = (process.env.SITE_DIR || ROOT) + "/", BASE = process.env.BASE || "h
 const data = JSON.parse(readFileSync(D + "text/" + fid + ".json", "utf8"));
 const missing = data.pages.flatMap((p) => p.lines.filter((l) => l.text === undefined).map((l) => p.n + ":" + l.i));
 if (missing.length) { console.error("phrases without checked text:", missing.slice(0, 20).join(" ")); process.exit(1); }
-const W = data.pages[0].w, H = data.pages[0].h;
+// every page keeps its own size (some files mix portrait and landscape pages): one named @page per size
+const sizes = [...new Set(data.pages.map((p) => p.w + "x" + p.h))], sz = (p) => "s" + sizes.indexOf(p.w + "x" + p.h);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+// colour: "color" (from colors.mjs) for a coloured phrase, "spans" for a phrase in two colours; black otherwise
 const BODY = 0.82, HEAD = 0.94;   /* Plex looks larger than Sakkal Majalla at the same size: match the visual size; headings a little bigger */
 writeFileSync(SITE + "__simplify.html", `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="fonts/plex.css">
-<style>@page{size:${W}pt ${H}pt;margin:0}html,body{margin:0;padding:0}.pg{position:relative;width:${W}pt;height:${H}pt;overflow:hidden;break-after:page}
+<style>${sizes.map((s, k) => { const [w, h] = s.split("x"); return `@page s${k}{size:${w}pt ${h}pt;margin:0}.s${k}{page:s${k};width:${w}pt;height:${h}pt}`; }).join("")}
+html,body{margin:0;padding:0}.pg{position:relative;overflow:hidden;break-after:page}
 svg{position:absolute;inset:0}text{font-family:'IBM Plex Sans Arabic';fill:#000}</style></head><body>
-${data.pages.map((p) => `<div class="pg"><svg width="${p.w}pt" height="${p.h}pt" viewBox="0 0 ${p.w} ${p.h}">${p.lines.filter((l) => l.text).map((l) => {
+${data.pages.map((p) => `<div class="pg ${sz(p)}"><svg width="${p.w}pt" height="${p.h}pt" viewBox="0 0 ${p.w} ${p.h}">${p.lines.filter((l) => l.text).map((l) => {
   const head = l.fs >= 15.5, size = l.fs * (head ? HEAD : BODY);
   // room: the phrase's own width; a heading may grow a little into free space, never into the next phrase on its line
   const left = Math.max(0, ...p.lines.filter((q) => q !== l && q.text !== undefined && Math.abs(q.y - l.y) < Math.max(q.fs, l.fs) * 0.6 && q.x1 <= l.x0 + 1).map((q) => q.x1 + 4));
   const room = head ? Math.min((l.x1 - l.x0) * 1.12, l.x1 - left) : l.x1 - l.x0;
-  return `<text direction="rtl" x="${l.x1}" y="${(l.y + l.fs).toFixed(1)}" font-size="${size.toFixed(2)}" font-weight="${head ? 500 : 400}" data-room="${Math.max(room, l.x1 - l.x0).toFixed(1)}">${l.text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`;
+  return `<text direction="rtl" x="${l.x1}" y="${(l.y + l.fs).toFixed(1)}" font-size="${size.toFixed(2)}" font-weight="${head ? 500 : 400}"${l.color ? ` style="fill:${l.color}"` : ""} data-room="${Math.max(room, l.x1 - l.x0).toFixed(1)}">${
+    l.spans ? l.spans.map(([t, c]) => `<tspan${c ? ` style="fill:${c}"` : ""}>${esc(t)}</tspan>`).join("") : esc(l.text)}</text>`;
 }).join("")}</svg></div>`).join("")}</body></html>`);
 const { ev, send, close, sleep } = await open(BASE + "__simplify.html");
 await sleep(800);
@@ -93,6 +98,7 @@ const out = await ev(`(async () => {
     removed += r.removed;
     const bytes = new Uint8Array(r.s.length); for (let q = 0; q < r.s.length; q++) bytes[q] = r.s.charCodeAt(q);
     pg.node.set(PDFName.of('Contents'), ctx.register(ctx.flateStream(bytes)));
+    if (Math.abs(tpages[k].width - pg.getWidth()) > 1 || Math.abs(tpages[k].height - pg.getHeight()) > 1) throw new Error('text layer page ' + (k + 1) + ' has another size than the original');
     pg.drawPage(tpages[k], { x: 0, y: 0, width: pg.getWidth(), height: pg.getHeight() });
   });
   const b = await doc.save(); let bin = ''; for (let q = 0; q < b.length; q += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(q, q + 0x8000));
