@@ -1417,7 +1417,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 
   /* ---- 17) السجلات والنماذج: the school's original PDF files as fixed templates with a fill layer ----
      Routes: #pdf (domains, favourites, search) · #pdf/<file> (pages) · #pdf/<file>/<page> (viewer + fill + field editor).
-     The PDFs in pdf/ are never changed. pdf/manifest.json (tools/pdf-analyze) gives each page's size and its
+     The PDFs in pdf/ are never changed; pdf/simple/ holds copies with the text redrawn in a simple font (shown, filled, exported). pdf/manifest.json (tools/pdf-analyze) gives each page's size and its
      detected fields as [x, y, w, h, type] in PDF points from the top-left corner.
      Everything entered is kept on this device only, in IndexedDB "sr-pdfrec":
        vals  "<year>|<copy>|<file>|<page>" → { v: { <field key>: value }, t }      field key = manifest index, or "a<n>" for added fields
@@ -1463,11 +1463,13 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     });
     return prLib;
   }
-  function prGetBytes(id) {
-    if (!prBytes[id]) prBytes[id] = prManifest().then(function (m) { return fetch(prUrl(m[id].file)); })
+  /* the file's pages in the simple font (pdf/simple/, same layout) when there is one; orig = the untouched original */
+  function prGetBytes(id, orig) {
+    var k = id + (orig ? "|o" : "");
+    if (!prBytes[k]) prBytes[k] = prManifest().then(function (m) { return fetch(prUrl(orig ? m[id].file : m[id].simple || m[id].file)); })
       .then(function (r) { if (!r.ok) throw new Error("pdf"); return r.arrayBuffer(); })
-      .catch(function (e) { delete prBytes[id]; throw e; });
-    return prBytes[id];
+      .catch(function (e) { delete prBytes[k]; throw e; });
+    return prBytes[k];
   }
   function prDoc(id) {
     if (!prDocs[id]) prDocs[id] = Promise.all([prPdfjs(), prGetBytes(id)]).then(function (a) {
@@ -2136,13 +2138,13 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     return Promise.all([prPdfLib(), prManifest(), prFont()]).then(function (a) {
       var L = a[0], man = a[1];
       if (mode === "orig" && groups.length === 1 && groups[0].items.length === man[groups[0].id].pages.length)
-        return prGetBytes(groups[0].id).then(function (b) { return new Uint8Array(b); });
+        return prGetBytes(groups[0].id, true).then(function (b) { return new Uint8Array(b); });
       return L.PDFDocument.create().then(function (out) {
         var head = prHead(mode === "fill" || mode === "school"), chain = Promise.resolve();
         groups.forEach(function (gr) {
           chain = chain.then(function () {
             var mf = man[gr.id], items = gr.items;
-            return Promise.all([prGetBytes(gr.id).then(function (b) { return L.PDFDocument.load(b, { updateMetadata: false }); }),
+            return Promise.all([prGetBytes(gr.id, mode === "orig").then(function (b) { return L.PDFDocument.load(b, { updateMetadata: false }); }),
               Promise.all(items.map(function (it) { return mode === "fill" ? prLoad(gr.id, it.n, it.c) : {}; })),
               Promise.all(items.map(function (it) { return mode === "fill" ? prTpl(gr.id, it.n) : null; }))]).then(function (b) {
               var src = b[0], vals = b[1], tpls = b[2];

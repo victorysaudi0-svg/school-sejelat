@@ -76,8 +76,15 @@ for f in raw["files"]:
         })
         tot_fields += len(fields)
     tot_pages += len(pages)
-    out["files"].append({"id": f["id"], "name": f["name"], "file": f["file"], "sha256": sha,
-                         "pages": pages, "index": index.get(f["id"], [])})
+    entry = {"id": f["id"], "name": f["name"], "file": f["file"], "sha256": sha,
+             "pages": pages, "index": index.get(f["id"], [])}
+    # the same pages with their text redrawn in IBM Plex Sans Arabic (tools/pdf-simplify): shown and filled;
+    # the original stays for the «الملف الأصلي» export
+    simple = os.path.join("pdf", "simple", f["id"] + ".pdf")
+    if os.path.exists(os.path.join(root, simple)):
+        entry["simple"] = simple
+        entry["simple_sha256"] = hashlib.sha256(open(os.path.join(root, simple), "rb").read()).hexdigest()
+    out["files"].append(entry)
 out["totals"] = {"files": len(out["files"]), "pages": tot_pages, "fields": tot_fields}
 json.dump(out, open(os.path.join(root, "pdf", "manifest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(json.dumps(out["totals"]))
