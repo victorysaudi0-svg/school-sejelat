@@ -43,6 +43,10 @@ LOCAL = [
     ('Cd("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")', 'Cd(new URL("vendor/jspdf-2.5.1.umd.min.js",document.baseURI).href)'),
     ('for(const e of["https://cdn.jsdelivr.net/npm/pdfjs-dist@"+A+"/build/","https://unpkg.com/pdfjs-dist@"+A+"/build/"])',
      'for(const e of[new URL("vendor/pdfjs-"+A+"/",document.baseURI).href])'),
+    # The site's backup file also carries what was entered in «السجلات والنماذج» (src/pdfrec.js); restoring merges it in.
+    ('extra:B.extra,done:ge,assets:A}', 'extra:B.extra,done:ge,assets:A,pdfrec:await(window.__srPdfBk?window.__srPdfBk().catch(()=>void 0):void 0)}'),
+    ('if(!e||e.app!=="school-records")throw new Error("الملف ليس نسخة احتياطية من هذا الموقع");',
+     'if(!e||e.app!=="school-records")throw new Error("الملف ليس نسخة احتياطية من هذا الموقع");try{e.pdfrec&&window.__srPdfRs&&await window.__srPdfRs(e.pdfrec)}catch(_){}'),
     # Wording that must match the 30-day trial + per-school subscription.
     ('"السجلات المدرسية · منصة مجانية لمدارس المملكة"', '"السجلات المدرسية · منصة لمدارس المملكة"'),
     ('<li>استخدام المنصة مجانًا في أعمال مدرستك.</li>', '<li>استخدام المنصة في أعمال مدرستك خلال الفترة التجريبية المجانية (٣٠ يومًا)، ثم باشتراك فعّال للمدرسة.</li>'),
