@@ -122,9 +122,9 @@
   }
 
   /* ---- letterhead: official but unspecified. The original files name one school and its education
-     administration; at the user's request the working copy names neither: the school line is left blank and the
-     administration line reads «الإدارة العامة للتعليم بمنطقة ......». Not filled from «بيانات المدرسة». ---- */
-  var PR_HEAD = { school: "", region: "الإدارة العامة للتعليم بمنطقة ......" };
+     administration; at the user's request the working copy names neither: the school line reads «مدرسة ......» and the
+     administration line «الإدارة العامة للتعليم بمنطقة ......». Not filled from «بيانات المدرسة». ---- */
+  var PR_HEAD = { school: "مدرسة ......", region: "الإدارة العامة للتعليم بمنطقة ......" };
   function prHead() { return PR_HEAD; }
 
   /* ---- routing ---- */
