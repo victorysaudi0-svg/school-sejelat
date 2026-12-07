@@ -1435,7 +1435,6 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     ["procedures", "سجلات ونماذج الدليل الإجرائي", 95, "guide"],
     ["distance", "مهام المدرسة في التعليم عن بعد", 11, "screen"]
   ];
-  var PR_DEF = { school: "مدرسة الشيخ محمد بن إبراهيم الثانوية", region: "الإدارة العامة للتعليم بحائل" };
   var PAGES = ["صفحة واحدة", "صفحتين", "صفحات", "صفحة"], COPIES = ["نسخة واحدة", "نسختان", "نسخ", "نسخة"];
   var PR_TYPES = [["t", "نص في خلية"], ["d", "نص على سطر"], ["m", "نص متعدد الأسطر"], ["dt", "تاريخ"], ["c", "مربع اختيار"], ["sig", "توقيع"], ["img", "ختم أو صورة"]];
   var PR_ST = { "": "لم تبدأ", fill: "قيد التعبئة", draft: "مسودة", done: "مكتمل", arch: "مؤرشف" };
@@ -1539,12 +1538,11 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     });
   }
 
-  /* ---- letterhead: the school's own data from «بيانات المدرسة», when filled in ---- */
-  function prHead() {
-    var st = (SR("B") || {}).settings || {}, sc = schoolName(), rg = String(st.admin || "").trim();
-    if (rg && !/^(الإدارة العامة للتعليم|إدارة)/.test(rg)) rg = "الإدارة العامة للتعليم ب" + rg.replace(/^منطقة\s+|^محافظة\s+/, "");
-    return { school: sc && sc !== PR_DEF.school ? sc : "", region: rg && rg !== PR_DEF.region ? rg : "" };
-  }
+  /* ---- letterhead: official but unspecified. The original files name one school and its education
+     administration; at the user's request the working copy names neither: the school line is left blank and the
+     administration line reads «الإدارة العامة للتعليم بمنطقة ......». Not filled from «بيانات المدرسة». ---- */
+  var PR_HEAD = { school: "", region: "الإدارة العامة للتعليم بمنطقة ......" };
+  function prHead() { return PR_HEAD; }
 
   /* ---- routing ---- */
   var prSt = { zoom: 0, show: true, filter: "all", copyOf: {} };
@@ -1805,7 +1803,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     ov.innerHTML = me.fl.map(function (x) { return prFieldHTML(me, x); }).join("");
     var h = prHead();
     hd.innerHTML = ["school", "region"].map(function (k) {
-      var b = p.head[k]; if (!b || !h[k]) return "";
+      var b = p.head[k]; if (!b) return "";
       return '<span class="srp-lh" style="left:' + ((b[0] - 18) / p.w * 100).toFixed(3) + "%;top:" + ((b[1] - 2) / p.h * 100).toFixed(3) + "%;width:" + ((b[2] + 20) / p.w * 100).toFixed(3) + "%;height:" + ((b[3] + 6) / p.h * 100).toFixed(3) + '%;--fs:' + (b[3] * 0.62).toFixed(1) + '">' + esc(h[k]) + "</span>";
     }).join("");
     ov.oninput = function (e) {
@@ -2127,7 +2125,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
       return out;
     });
   }
-  /* mode: fill (entered data + school data) · school (no data, school letterhead) · blank (as the original) · orig (unchanged)
+  /* mode: fill (entered data, unspecified letterhead) · blank (no data, unspecified letterhead) · orig (pages unchanged)
      groups: [{ id, items: [{ n, c }] }] → bytes of one PDF */
   function prBuild(groups, mode) {
     return Promise.all([prPdfLib(), prManifest(), prFont()]).then(function (a) {
@@ -2135,7 +2133,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
       if (mode === "orig" && groups.length === 1 && groups[0].items.length === man[groups[0].id].pages.length)
         return prGetBytes(groups[0].id).then(function (b) { return new Uint8Array(b); });
       return L.PDFDocument.create().then(function (out) {
-        var head = mode === "fill" || mode === "school" ? prHead() : {}, chain = Promise.resolve();
+        var head = prHead(), chain = Promise.resolve();
         groups.forEach(function (gr) {
           chain = chain.then(function () {
             var mf = man[gr.id], items = gr.items;
@@ -2147,13 +2145,13 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
                 var jobs = [];
                 cp.forEach(function (pg, k) {
                   out.addPage(pg);
-                  if (mode === "orig" || mode === "blank") return;
+                  if (mode === "orig") return;
                   var p = mf.pages[items[k].n - 1], cb = pg.getCropBox(), X = function (x) { return cb.x + x; }, Y = function (y, h) { return cb.y + cb.height - y - h; };
                   ["school", "region"].forEach(function (key) {
-                    var bx = p.head[key]; if (!bx || !head[key]) return;
+                    var bx = p.head[key]; if (!bx) return;
                     var x = bx[0] - 18, y = bx[1] - 2, w = bx[2] + 20, h = bx[3] + 6;   /* room for a longer name, aligned right like the letterhead */
                     pg.drawRectangle({ x: X(x), y: Y(y, h), width: w, height: h, color: L.rgb(1, 1, 1) });
-                    jobs.push(out.embedPng(prTextImg(head[key], w, h, bx[3] * 0.62, "r", false, "#000")).then(function (im) { pg.drawImage(im, { x: X(x), y: Y(y, h), width: w, height: h }); }));
+                    if (head[key]) jobs.push(out.embedPng(prTextImg(head[key], w, h, bx[3] * 0.62, "r", false, "#000")).then(function (im) { pg.drawImage(im, { x: X(x), y: Y(y, h), width: w, height: h }); }));
                   });
                   if (mode !== "fill") return;
                   var v = vals[k] || {};
@@ -2215,12 +2213,11 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     return new Blob(parts.concat(cen, [e]), { type: "application/zip" });
   }
   var PR_MODES = '<fieldset class="srp-fs"><legend>نوع النسخة</legend>' +
-    '<label><input type="radio" name="prm" value="fill" checked> معبأة بالبيانات المدخلة وبيانات المدرسة</label>' +
-    '<label><input type="radio" name="prm" value="school"> فارغة للتعبئة اليدوية مع بيانات المدرسة في الترويسة</label>' +
-    '<label><input type="radio" name="prm" value="blank"> فارغة كما في الملف الأصلي</label>' +
-    '<label><input type="radio" name="prm" value="orig"> الملف الأصلي دون أي تعديل</label>' +
+    '<label><input type="radio" name="prm" value="fill" checked> معبأة بالبيانات المدخلة</label>' +
+    '<label><input type="radio" name="prm" value="blank"> فارغة للتعبئة اليدوية</label>' +
+    '<label><input type="radio" name="prm" value="orig"> الملف الأصلي دون أي تعديل (بترويسته الأصلية)</label>' +
     '<p class="srp-hint">النسخة الفارغة لا تحذف شيئًا من بياناتك المحفوظة.</p></fieldset>';
-  var PR_SUFFIX = { fill: "", school: " - فارغ للتعبئة", blank: " - فارغ", orig: " - الأصلي" };
+  var PR_SUFFIX = { fill: "", blank: " - فارغ للتعبئة", orig: " - الأصلي" };
   function prSafe(s) { return String(s).replace(/[\\/:*?"<>|]+/g, "-").trim(); }
   function prDeliver(el, btn, blob, name, ext) {
     var msg = el.querySelector("#prMsg");
@@ -2260,7 +2257,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
         items.forEach(function (it, i) {
           chain = chain.then(function () {
             msg.textContent = "جارٍ تجهيز الملف " + AR(i + 1) + " من " + AR(items.length) + "…";
-            return prBuild([{ id: f[0], items: [it] }], mode === "orig" ? "blank" : mode).then(function (bytes) {
+            return prBuild([{ id: f[0], items: [it] }], mode).then(function (bytes) {
               files.push({ name: prSafe(f[1] + " - صفحة " + it.n + (it.c !== "1" ? " - نسخة " + it.c : "") + PR_SUFFIX[mode]) + ".pdf", data: bytes });
             });
           });
