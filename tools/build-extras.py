@@ -71,7 +71,7 @@ ex = open(P("src", "extras.js"), encoding="utf-8").read()
 # The app shell (sidebar, top bar, service registry, command palette, hub pages) lives in its own file
 # and is placed inside the extras closure so it shares its helpers.
 assert ex.count("/*__SHELL__*/") == 1
-ex = ex.replace("/*__SHELL__*/", open(P("src", "shell.js"), encoding="utf-8").read())
+ex = ex.replace("/*__SHELL__*/", open(P("src", "pdfrec.js"), encoding="utf-8").read() + "\n" + open(P("src", "shell.js"), encoding="utf-8").read())
 
 # jsQR (Apache-2.0) is only loaded by the scanner on browsers without BarcodeDetector (iPhone).
 jsqr = "/* jsQR 1.4.0 — Cosmo Wolfe — Apache License 2.0 */\n" + open(P("src", "jsQR.js"), encoding="utf-8").read()
@@ -152,6 +152,6 @@ open(P("view.html"), "w", encoding="utf-8").write(vh)
 
 assets = json.load(open(P("assets.json")))
 assets["app"], assets["extras"], assets["shell"] = new_app, ex_name, shell_name
-assets["more"] = ["fonts/plex.css"] + sorted("fonts/" + f for f in os.listdir(P("fonts")) if f.endswith(".woff2")) + ["vendor/html2canvas-1.4.1.min.js", "vendor/jspdf-2.5.1.umd.min.js", jsqr_name, font_name, "view.html", site_css_name, view_css_name, view_js_name]   # fetched in the background for offline use
+assets["more"] = ["fonts/plex.css"] + sorted("fonts/" + f for f in os.listdir(P("fonts")) if f.endswith(".woff2")) + ["vendor/html2canvas-1.4.1.min.js", "vendor/jspdf-2.5.1.umd.min.js", "vendor/pdfjs-4.10.38/pdf.min.mjs", "vendor/pdfjs-4.10.38/pdf.worker.min.mjs", "vendor/pdf-lib-1.17.1/pdf-lib.min.js", "pdf/manifest.json", jsqr_name, font_name, "view.html", site_css_name, view_css_name, view_js_name]   # fetched in the background for offline use
 json.dump(assets, open(P("assets.json"), "w"), indent=0)
 print("app:", new_app, "| extras:", ex_name, f"({len(bundle.encode())//1024} KB)")

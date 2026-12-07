@@ -100,13 +100,15 @@
     syn["#backup"] = (syn["#backup"] || "") + " عمل جماعي دمج منسوبين";
     function add(x) { if (seen[x.h]) return; seen[x.h] = 1; x.kw = (syn[x.h] || "") + " " + (x.std || "") + " " + (x.kw || ""); x.n = norm(x.t); x.nd = norm(x.d + " " + x.kw); list.push(x); }
     CORE.forEach(function (c) { add({ h: c[0], id: c[0].slice(1), t: c[1], d: c[2], cat: c[3], ic: c[4], kw: c[5], kind: "page" }); });
-    (SR("oe") || []).forEach(function (t) { add({ h: "#" + t[0], id: t[0], t: t[2], d: t[3] || "", cat: CAT_OF[t[0]] || APPCAT[t[4]] || "support", ic: t[1], kind: "tool" }); });
+    (SR("oe") || []).forEach(function (t) { if (t[0] === "full") return; add({ h: "#" + t[0], id: t[0], t: t[2], d: t[3] || "", cat: CAT_OF[t[0]] || APPCAT[t[4]] || "support", ic: t[1], kind: "tool" }); });
     ACTIONS.forEach(function (a) {
       if (a[0] === "update" && !window.__srApp) return;
       if (a[0] === "install" && isInstalled()) return;
       add({ h: "srx:" + a[0], act: a[0], id: a[0], t: a[1], d: a[2], cat: a[3], ic: a[4], kind: "action" });
     });
-    (SR("GA") || []).forEach(function (r) { add({ h: "#r-" + r.id, id: "r-" + r.id, t: r.title, d: r.desc || r.std || "", std: r.std, np: (r.pages || []).length, cat: "records", ic: "doc", kind: "record" }); });
+    /* السجلات والنماذج: the school's original PDF files (section 17). The earlier HTML records (#r-*) and
+       «الملف الشامل» are no longer listed; their addresses still open, and nothing saved in them is removed. */
+    PDF_FILES.forEach(function (f) { add({ h: "#pdf/" + f[0], id: "pdf-" + f[0], t: f[1], d: AR(f[2]) + " صفحة من الملف الأصلي، تُعبّأ وتُصدَّر وتُطبع", np: f[2], cat: "records", ic: f[3], kind: "record", kw: "سجل سجلات نموذج نماذج pdf" }); });
     if (list.length > 60) REG = list;   /* the app's data is ready: keep it */
     return list;
   }
@@ -823,6 +825,7 @@
   function hubPage() {
     var m = /^#hub(?:-([\w]+))?$/.exec(location.hash || ""); if (!m) return;
     var k = m[1] || "", v = document.querySelector("main#view"); if (!v) return;
+    if (k === "records") { location.replace("#pdf"); return; }
     var cur = document.getElementById("srxHub");
     if (cur && cur.getAttribute("data-k") === k) return;
     if (registry().length < 60) return;
@@ -926,7 +929,7 @@
     paintActive();
   }
   function paintActive() {
-    var h = location.hash || "#", b = baseHash() || "#", x = byHash(b), cat = /^#r-/.test(b) ? "records" : (x ? x.cat : (/^#hub-(\w+)/.exec(b) || [])[1]);
+    var h = location.hash || "#", b = baseHash() || "#", x = byHash(b), cat = /^#(r-|pdf)/.test(h) ? "records" : (x ? x.cat : (/^#hub-(\w+)/.exec(b) || [])[1]);
     if (b === "#tools") cat = "";
     [].forEach.call(document.querySelectorAll(".srx-si[data-h], .srx-bnav [data-h]"), function (a) {
       var ah = a.getAttribute("data-h"), on = ah === h || ah === b || (ah === "#" && h === "#") || (a.closest(".srx-bnav") && ah === "#hub" && /^#hub(?!-mine)/.test(h));
@@ -1075,6 +1078,6 @@
 
   function shellInject() {
     if (!ensureShell()) return;
-    paintActive(); homeShell(); hubPage(); breadcrumb();
+    paintActive(); homeShell(); hubPage(); pdfPage(); breadcrumb();
     var ts = document.getElementById("srxTopSchool"); if (ts && ts.textContent !== schoolName()) { ts.textContent = schoolName(); paintShell(); }
   }
