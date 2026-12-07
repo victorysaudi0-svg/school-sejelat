@@ -645,7 +645,7 @@ td.srx-dcell,td.num{white-space:nowrap}
 .srp-print{position:fixed;width:1px;height:1px;left:-9999px;top:0;border:0}
 @media (max-width:700px){.srp-tb{top:var(--srx-toph,56px)}.srp-sep{display:none}.srp-thumbs{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}}
 @media print{.srp-tb,.srx-bc{display:none}}
-.srp-f.dt:not(:placeholder-shown){background:#fff}
+.srp-f.dt:not(:placeholder-shown),.srp-f.date:not(:placeholder-shown){background:#fff}
 .srp-tb .srx-btn.ic svg{width:18px;height:18px}
 @media (max-width:700px){.srp-tb{position:static;gap:4px;padding:6px}.srp-tb .srx-btn{min-height:34px;padding:4px 9px;font-size:.85rem}.srp-tb .srx-btn.ic{min-width:34px}.srp-pn input{width:3.4em}.srp-save{order:9;flex-basis:100%;text-align:center}}
 /* stage two: copies, status, favourites, field editor, signatures */

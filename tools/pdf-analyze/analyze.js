@@ -72,12 +72,18 @@ export async function analyzePage(doc, n) {
     let row = rows.find((r) => Math.abs(r.y - it.y) < Math.max(2, it.fs * 0.35)); if (!row) rows.push(row = { y: it.y, its: [] });
     row.its.push(it);
   }
-  const phrases = [], dots = [];
+  const phrases = [], dots = [], gaps = [];
+  const isPar = (t) => /^[\s()（）]*[()（）][\s()（）]*$/.test(t) || /^[()（）]|[()（）]$/.test(t.trim());
   const isDot = (t) => /^[.\u2026_\s]+$/.test(t);   /* tatweel (ـ) stretches words: not a blank */
   for (const row of rows) {
     const its = row.its.sort((a, b) => (b.x + b.w) - (a.x + a.w));
     let cur = null, run = null;
     const flushRun = () => { if (run && run.n >= 4) dots.push([r(run.x0), r(run.y), r(run.x1 - run.x0), r(run.h)]); run = null; };
+    // «الفصل (            )»: a wide empty space between two brackets is a place to write
+    for (let i = 0; i + 1 < its.length; i++) {
+      const A = its[i], B = its[i + 1], gap = A.x - (B.x + B.w);
+      if (gap > Math.max(A.fs, B.fs) * 2 && isPar(A.s) && isPar(B.s)) gaps.push([r(B.x + B.w + 1), r(Math.min(A.y, B.y)), r(gap - 2), r(Math.max(A.h, B.h))]);
+    }
     for (const it of its) {
       const right = it.x + it.w;
       if (isDot(it.s)) {
@@ -85,8 +91,8 @@ export async function analyzePage(doc, n) {
         if (run && run.x0 - right < it.fs * 0.8) { run.x0 = Math.min(run.x0, it.x); run.n += n; run.h = Math.max(run.h, it.h); }
         else { flushRun(); run = { x0: it.x, x1: right, y: it.y, h: it.h, n }; }
       } else flushRun();
-      if (cur && cur.x0 - right < it.fs * 2.2) { cur.s += (cur.x0 - right > it.fs * 0.12 ? " " : "") + it.s; cur.x0 = Math.min(cur.x0, it.x); cur.fs = Math.max(cur.fs, it.fs); cur.h = Math.max(cur.h, it.h); }
-      else { if (cur) phrases.push(cur); cur = { s: it.s, x0: it.x, x1: right, y: it.y, h: it.h, fs: it.fs }; }
+      if (cur && cur.x0 - right < it.fs * 2.2) { cur.s += (cur.x0 - right > it.fs * 0.12 ? " " : "") + it.s; cur.x0 = Math.min(cur.x0, it.x); cur.fs = Math.max(cur.fs, it.fs); cur.h = Math.max(cur.h, it.h); cur.its.push(it); }
+      else { if (cur) phrases.push(cur); cur = { s: it.s, x0: it.x, x1: right, y: it.y, h: it.h, fs: it.fs, its: [it] }; }
     }
     flushRun(); if (cur) phrases.push(cur);
   }
@@ -98,8 +104,16 @@ export async function analyzePage(doc, n) {
     if (/مدرس[ةه]|ثانوي|متوسط|ابتدائي/.test(t) && !head.school) head.school = pbox(p);
     else if (/الإدارة العامة|الادارة العامة|إدارة التعليم/.test(t) && !head.region) head.region = pbox(p);
     else if (/الرقم/.test(t) && !head.num) head.num = pbox(p);
-    else if (/المشفوعات/.test(t) && !head.att) head.att = pbox(p);
-    else if (/التاريخ/.test(t) && !head.date) head.date = pbox(p);
+    else if (/شفوعات|مرفقات/.test(t) && !head.att) head.att = pbox(p);   /* the files' text reads «املشفوعات» */
+    else if (/التار.?خ/.test(t) && !head.date) {                           /* and «التارDخ» */
+      head.date = pbox(p);
+      // what is printed after the label on the same line («\ \ ١٤٤٨»): the date is written over it
+      const colon = p.its.filter((it) => /[:：]/.test(it.s)).sort((a, b) => b.x - a.x)[0];
+      const lab = colon ? colon.x : p.x0;
+      const rest = p.its.filter((it) => it.x + it.w <= lab + 0.5 && it !== colon)
+        .concat(...phrases.filter((q) => q !== p && Math.abs(q.y - p.y) < p.fs * 0.6 && q.x1 <= p.x0 + 1).map((q) => q.its));
+      if (rest.length) { const x0 = Math.min(...rest.map((it) => it.x)); head.dateval = [r(x0), r(p.y), r(lab - 2 - x0), r(p.h)]; }
+    }
   }
   let title = "";
   const body = phrases.filter((p) => p.y > top && p.s.replace(/[\s.\u2026_ـ:]/g, "").length > 2);
@@ -120,7 +134,7 @@ export async function analyzePage(doc, n) {
         .sort((a, b) => (b.x + b.w) - (a.x + a.w)).map((it) => it.s).join("").replace(/\s+/g, " ").trim();
       return [r(c.x), r(c.y), r(c.w), r(c.h), c.ink < 0.004 && !t ? 1 : 0, Math.round(c.shade), Math.round(c.ink * 1000), t];
     }),
-    dots, head,
+    dots, gaps, head,
   };
 }
 const r = (v) => Math.round(v * 10) / 10;
@@ -136,6 +150,7 @@ export async function viz(doc, n, d, scale = 1.25) {
   const R = (b, c, f) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.strokeRect(b[0] * scale, b[1] * scale, b[2] * scale, b[3] * scale); if (f) { ctx.fillStyle = f; ctx.fillRect(b[0] * scale, b[1] * scale, b[2] * scale, b[3] * scale); } };
   for (const c of d.cells) { const box = c.slice(0, 4), sq = Math.abs(c[2] - c[3]) < 3 && c[2] < 20; R(box, sq ? "#e67e22" : c[4] ? "#1a9b5a" : "#aaa", c[4] ? (sq ? "rgba(230,126,34,.25)" : "rgba(26,155,90,.18)") : null); }
   for (const b of d.dots) R(b, "#2a6fd6", "rgba(42,111,214,.18)");
+  for (const b of d.gaps || []) R(b, "#9b27b0", "rgba(155,39,176,.25)");
   for (const k in d.head) R(d.head[k], "#d63a2a", "rgba(214,58,42,.12)");
   return cv.toDataURL("image/jpeg", 0.8);
 }

@@ -121,11 +121,16 @@
     });
   }
 
-  /* ---- letterhead: official but unspecified. The original files name one school and its education
-     administration; at the user's request the working copy names neither: the school line reads «مدرسة ......» and the
-     administration line «الإدارة العامة للتعليم بمنطقة ......». Not filled from «بيانات المدرسة». ---- */
+  /* ---- letterhead: official, and never the school named in the original files. The school line reads «مدرسة ......» and
+     the administration line «الإدارة العامة للتعليم بمنطقة ......»; both are filled in automatically from «بيانات المدرسة»
+     when it is set (on screen, in the filled copy and in the blank copy with school data). The plain blank copy keeps the dots. */
   var PR_HEAD = { school: "مدرسة ......", region: "الإدارة العامة للتعليم بمنطقة ......" };
-  function prHead() { return PR_HEAD; }
+  function prHead(withSchool) {
+    if (!withSchool) return PR_HEAD;
+    var st = (SR("B") || {}).settings || {}, sc = schoolName(), ad = String(st.admin || "").trim();
+    if (/\.{3,}|…|\(مثال\)/.test(ad)) ad = "";
+    return { school: sc || PR_HEAD.school, region: ad || PR_HEAD.region };
+  }
 
   /* ---- routing ---- */
   var prSt = { zoom: 0, show: true, filter: "all", copyOf: {} };
@@ -378,13 +383,13 @@
     if (t === "c") return '<button type="button" class="srp-f c' + (v ? " on" : "") + '" ' + a + ' role="checkbox" aria-checked="' + !!v + '" aria-label="مربع اختيار">' + (v ? "✓" : "") + "</button>";
     if (t === "sig" || t === "img") return '<button type="button" class="srp-f img' + (v ? " on" : "") + '" ' + a + ' aria-label="' + (t === "sig" ? "توقيع" : "ختم أو صورة") + '">' + (v ? '<img alt="" src="' + esc(v) + '">' : "<span>" + (t === "sig" ? "توقيع" : "ختم / صورة") + "</span>") + "</button>";
     if (t === "m") return '<textarea class="srp-f m" ' + a + ' dir="auto" aria-label="حقل نصي">' + esc(v || "") + "</textarea>";
-    return '<input class="srp-f ' + t + '" ' + a + ' dir="auto" value="' + esc(v || "") + '" aria-label="' + ({ num: "رقم الخطاب", att: "المرفقات", date: "التاريخ", dt: "التاريخ" }[t] || "حقل نصي") + '"' + (t === "date" ? ' placeholder="   /   /١٤٤٨هـ"' : t === "dt" ? ' placeholder=" "' : "") + ">";
+    return '<input class="srp-f ' + t + '" ' + a + ' dir="auto" value="' + esc(v || "") + '" aria-label="' + ({ num: "رقم الخطاب", att: "المرفقات", date: "التاريخ", dt: "التاريخ" }[t] || "حقل نصي") + '"' + (t === "date" || t === "dt" ? ' placeholder=" "' : "") + ">";
   }
   function prBuildFields(me) {
     var p = me.p, ov = document.getElementById("srpOv"), hd = document.getElementById("srpHd"); if (!ov) return;
     if (me.edit) return prBuildEdit(me);
     ov.innerHTML = me.fl.map(function (x) { return prFieldHTML(me, x); }).join("");
-    var h = prHead();
+    var h = prHead(true);
     hd.innerHTML = ["school", "region"].map(function (k) {
       var b = p.head[k]; if (!b) return "";
       return '<span class="srp-lh" style="left:' + ((b[0] - 18) / p.w * 100).toFixed(3) + "%;top:" + ((b[1] - 2) / p.h * 100).toFixed(3) + "%;width:" + ((b[2] + 20) / p.w * 100).toFixed(3) + "%;height:" + ((b[3] + 6) / p.h * 100).toFixed(3) + '%;--fs:' + (b[3] * 0.62).toFixed(1) + '">' + esc(h[k]) + "</span>";
@@ -716,7 +721,7 @@
       if (mode === "orig" && groups.length === 1 && groups[0].items.length === man[groups[0].id].pages.length)
         return prGetBytes(groups[0].id).then(function (b) { return new Uint8Array(b); });
       return L.PDFDocument.create().then(function (out) {
-        var head = prHead(), chain = Promise.resolve();
+        var head = prHead(mode === "fill" || mode === "school"), chain = Promise.resolve();
         groups.forEach(function (gr) {
           chain = chain.then(function () {
             var mf = man[gr.id], items = gr.items;
@@ -754,8 +759,8 @@
                       }));
                       return;
                     }
-                    if (fl[4] === "dt") pg.drawRectangle({ x: X(fl[0]), y: Y(fl[1], fl[3]), width: fl[2], height: fl[3], color: L.rgb(1, 1, 1) });   /* the printed «/  /» gives way to the date written */
-                    jobs.push(out.embedPng(prTextImg(val, fl[2], fl[3], prFs(fl), fl[4] === "t" || fl[4] === "dt" || fl[4] === "num" ? "c" : "r", fl[4] === "m")).then(function (im) {
+                    if (fl[4] === "dt" || fl[4] === "date") pg.drawRectangle({ x: X(fl[0]), y: Y(fl[1], fl[3]), width: fl[2], height: fl[3], color: L.rgb(1, 1, 1) });   /* the printed «/  /» gives way to the date written */
+                    jobs.push(out.embedPng(prTextImg(val, fl[2], fl[3], prFs(fl), fl[4] === "t" || fl[4] === "dt" || fl[4] === "date" || fl[4] === "num" ? "c" : "r", fl[4] === "m")).then(function (im) {
                       pg.drawImage(im, { x: X(fl[0]), y: Y(fl[1], fl[3]), width: fl[2], height: fl[3] });
                     }));
                   });
@@ -796,11 +801,12 @@
     return new Blob(parts.concat(cen, [e]), { type: "application/zip" });
   }
   var PR_MODES = '<fieldset class="srp-fs"><legend>نوع النسخة</legend>' +
-    '<label><input type="radio" name="prm" value="fill" checked> معبأة بالبيانات المدخلة</label>' +
-    '<label><input type="radio" name="prm" value="blank"> فارغة للتعبئة اليدوية</label>' +
+    '<label><input type="radio" name="prm" value="fill" checked> معبأة بالبيانات المدخلة وبيانات المدرسة</label>' +
+    '<label><input type="radio" name="prm" value="school"> فارغة للتعبئة اليدوية مع بيانات المدرسة في الترويسة</label>' +
+    '<label><input type="radio" name="prm" value="blank"> فارغة للتعبئة اليدوية دون بيانات المدرسة</label>' +
     '<label><input type="radio" name="prm" value="orig"> الملف الأصلي دون أي تعديل (بترويسته الأصلية)</label>' +
-    '<p class="srp-hint">النسخة الفارغة لا تحذف شيئًا من بياناتك المحفوظة.</p></fieldset>';
-  var PR_SUFFIX = { fill: "", blank: " - فارغ للتعبئة", orig: " - الأصلي" };
+    '<p class="srp-hint">النسخة الفارغة لا تحذف شيئًا من بياناتك المحفوظة. بيانات المدرسة تُؤخذ من «بيانات المدرسة»، وإن لم تُعبّأ بقيت النقاط.</p></fieldset>';
+  var PR_SUFFIX = { fill: "", school: " - فارغ للتعبئة", blank: " - فارغ", orig: " - الأصلي" };
   function prSafe(s) { return String(s).replace(/[\\/:*?"<>|]+/g, "-").trim(); }
   function prDeliver(el, btn, blob, name, ext) {
     var msg = el.querySelector("#prMsg");

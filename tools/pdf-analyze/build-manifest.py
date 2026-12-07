@@ -34,7 +34,12 @@ for f in raw["files"]:
         for c in p["cells"]:
             x, y, w, h, empty, shade = c[:6]
             ink, txt = (c[6], c[7]) if len(c) > 7 else (0, "")
-            if shade < 245:                     # grey cells are headers, not places to write
+            if shade < 245:                     # grey cells are headers, not places to write…
+                # …unless a light, empty one: shaded writing columns («ملاحظات»، «النشاط»، «المدرسة»).
+                # Darker or small square ones are parts of pictures (coloured blocks in the lesson plans).
+                if not (empty and shade >= 205 and w >= 18 and not (abs(w - h) < 4 and w < 30)):
+                    continue
+            if h < 10 and w > 16:               # thin strips between table rows: no room to write (tick boxes are small, not wide)
                 continue
             bare = re.sub(r"[\s/\\.\-_\u2026:0-9\u0660-\u0669]|هـ|ه", "", txt)   # «/ /», «/ /١٤٤٨هـ»
             if not empty and not (txt and not bare and re.search(r"[/\\]", txt) and ink < 60):
@@ -51,8 +56,16 @@ for f in raw["files"]:
             if any(overlaps(box, g) for g in fields):
                 continue
             fields.append(box)
+        for gx, gy, gw, gh in p.get("gaps", []):   # «الفصل (        )»: written centred between the brackets
+            box = [gx, gy - 1, gw, gh + 2, "t"]
+            grey = any(c[5] < 245 and overlaps(box, c[:4]) for c in p["cells"])   # «(١) (٢)…» in a header row
+            if gw >= 12 and not grey and not any(overlaps(box, g) for g in fields):
+                fields.append(box)
         for k in ("num", "att", "date"):
-            if k in head:
+            if k == "date" and "dateval" in head:   # written over the printed «\ \ ١٤٤٨», with room for a full date
+                x, y, w, h = head["dateval"]
+                fields.append([round(max(4, x - 22), 1), y - 1, round(w + 22, 1), h + 2, "date"])
+            elif k in head:
                 x, y, w, h = head[k]
                 fields.append([round(max(4, x - 92), 1), y - 1, 88, h + 2, k])
         fields.sort(key=lambda g: (round(g[1] / 4), -g[0]))
