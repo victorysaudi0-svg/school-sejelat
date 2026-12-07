@@ -1466,7 +1466,9 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   /* the file's pages in the simple font (pdf/simple/, same layout) when there is one; orig = the untouched original */
   function prGetBytes(id, orig) {
     var k = id + (orig ? "|o" : "");
-    if (!prBytes[k]) prBytes[k] = prManifest().then(function (m) { return fetch(prUrl(orig ? m[id].file : m[id].simple || m[id].file)); })
+    /* a simple copy is rebuilt when its text is corrected: ?v=<its hash> makes the offline cache take the new one */
+    if (!prBytes[k]) prBytes[k] = prManifest().then(function (m) { var f = m[id];
+      return fetch(prUrl(!orig && f.simple ? f.simple + "?v=" + String(f.simple_sha256 || "").slice(0, 10) : f.file)); })
       .then(function (r) { if (!r.ok) throw new Error("pdf"); return r.arrayBuffer(); })
       .catch(function (e) { delete prBytes[k]; throw e; });
     return prBytes[k];

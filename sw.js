@@ -30,6 +30,20 @@ self.addEventListener('fetch',e=>{
       .catch(()=>caches.match(key).then(m=>m||caches.match('./index.html')).then(m=>m||caches.match('./'))));
     return;
   }
+  /* the forms' field list changes when fields are added: from the network, the saved copy only offline */
+  if(u.pathname.endsWith('/pdf/manifest.json')){
+    e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(u.pathname,cp));}return res;})
+      .catch(()=>caches.match(u.pathname).then(m=>m||caches.match(r))));
+    return;
+  }
+  /* pdf/simple/<id>.pdf?v=<hash>: one version never changes, so it is kept for offline use; a new version replaces the old one */
+  if(u.pathname.includes('/pdf/simple/')&&u.searchParams.has('v')){
+    e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{
+      if(res.ok&&res.type==='basic'){const cp=res.clone();
+        c.keys().then(ks=>Promise.all(ks.filter(k=>{const o=new URL(k.url);return o.pathname===u.pathname&&o.search!==u.search}).map(k=>c.delete(k)))).then(()=>c.put(r,cp));}
+      return res;}))));
+    return;
+  }
   if(u.pathname.endsWith('/assets.json')||u.search)return;   /* the asset list and anything with a query string are always fresh */
   e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res&&res.ok&&res.type==='basic'){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp));}return res;})));
 });
