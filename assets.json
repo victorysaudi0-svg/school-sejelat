@@ -103,7 +103,7 @@
 "img/school/supporting-records.webp",
 "img/school/teaching-learning.webp"
 ],
-"extras": "extras.e1bee2c4c9.js",
+"extras": "extras.6ab1ca204f.js",
 "more": [
 "fonts/plex.css",
 "fonts/plex-arabic-400-arabic.woff2",
@@ -125,5 +125,5 @@
 "view.5125642e85.css",
 "view.b2f6986608.js"
 ],
-"shell": "shell.43cbbb9c71.css"
+"shell": "shell.d37cf1cb2f.css"
 }

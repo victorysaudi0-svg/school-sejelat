@@ -816,3 +816,14 @@ td.srx-dcell,td.num{white-space:nowrap}
 }
 @media (prefers-reduced-motion:reduce){.srx-dom,.srx-dom-bar i,.srx-dom-go svg{transition:none}.srx-dom:hover{transform:none}}
 @media print{.srx-stats,.srx-doms{display:none!important}}
+
+/* temporary records lock (site only): see PR_LOCK in src/pdfrec.js */
+.srp-lock{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--sr-beige,#F5EBD9);color:#6B5226;font-size:14px;font-weight:600;border:1px solid #E6D3AE}
+.srp-lock svg{width:18px;height:18px;flex:none}
+html.srx-dark .srp-lock{background:#3A3020;color:#E2C58F;border-color:#5a4a2a}
+html.srp-locked [data-prx="ex"],html.srp-locked [data-prx="exm"]{opacity:.5;cursor:not-allowed}
+html.srp-locked #srxPdf canvas,html.srp-locked #srxPdf .srp-th{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media print{
+  html.srp-locked #srxPdf{display:none!important}
+  html.srp-locked body:has(#srxPdf)::before{content:"لا يمكن الطباعة أو النسخ أو التصدير حاليًا حتى ننتهي من التصميم والتطوير.";display:block;padding:40px;font:600 18px "IBM Plex Sans Arabic",sans-serif;text-align:center;direction:rtl}
+}

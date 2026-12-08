@@ -1575,13 +1575,34 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     return '<a class="srp-th" href="#pdf/' + id + "/" + n + '" data-pn="' + n + '"><span class="srp-thc' + (o === "L" ? " l" : "") + '"><canvas data-id="' + id + '" data-n="' + n + '"></canvas></span><span class="srp-thn">' + label + ' <i data-prs="' + id + "/" + n + '"></i></span></a>';
   }
 
+  /* ---- temporary lock (site only): no print, copy or export of the records while design and development go on.
+     To reopen everything set PR_LOCK to false and rebuild. Filling, saving, backup and restore of the user's own data stay open. ---- */
+  var PR_LOCK = !window.__srDesktop && !window.__srApp;
+  var PR_LOCK_MSG = "لا يمكن الطباعة أو النسخ أو التصدير حاليًا حتى ننتهي من التصميم والتطوير.";
+  function prLockNote() { return PR_LOCK ? '<p class="srp-lock" role="note">' + UI.doc + " " + PR_LOCK_MSG + "</p>" : ""; }
+  function prLocked() { if (!PR_LOCK) return false; toast(PR_LOCK_MSG); return true; }
+  if (PR_LOCK) {
+    document.documentElement.classList.add("srp-locked");
+    var prInRec = function (t) { return t && t.closest && t.closest("#srxPdf"); };
+    var prIsField = function (t) { return t && t.closest && t.closest("input,textarea,select,[contenteditable=true]"); };
+    ["copy", "cut"].forEach(function (ev) {
+      document.addEventListener(ev, function (e) { if (prInRec(e.target) && !prIsField(e.target)) { e.preventDefault(); toast(PR_LOCK_MSG); } }, true);
+    });
+    document.addEventListener("contextmenu", function (e) { if (prInRec(e.target) && !prIsField(e.target)) e.preventDefault(); }, true);
+    document.addEventListener("dragstart", function (e) { if (prInRec(e.target) && /^(CANVAS|IMG)$/.test(e.target.tagName)) e.preventDefault(); }, true);
+    document.addEventListener("keydown", function (e) {
+      if (!(e.ctrlKey || e.metaKey) || !document.getElementById("srxPdf")) return;
+      if (/^p$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); toast(PR_LOCK_MSG); }
+    }, true);
+  }
+
   /* ---- #pdf: domains, favourites, search in what was entered ---- */
   function prIndex(box) {
     document.title = "السجلات والنماذج · السجلات المدرسية";
     var tot = PDF_FILES.reduce(function (a, f) { return a + f[2]; }, 0);
     box.innerHTML = crumbs([["السجلات والنماذج"]]) +
       '<header class="srx-ph"><span class="srx-ic t3">' + icon("folder") + '</span><div><h1>السجلات والنماذج</h1><p>' +
-      "ملفات السجلات الأصلية كما هي (" + AR(PDF_FILES.length) + " ملفات، " + AR(tot) + " صفحة)، تُعبّأ إلكترونيًا فوق الصفحة الأصلية وتُحفظ على جهازك، ثم تُصدَّر أو تُطبع معبأة أو فارغة للتعبئة اليدوية.</p></div></header>" +
+      "ملفات السجلات الأصلية كما هي (" + AR(PDF_FILES.length) + " ملفات، " + AR(tot) + " صفحة)، تُعبّأ إلكترونيًا فوق الصفحة الأصلية وتُحفظ على جهازك، ثم تُصدَّر أو تُطبع معبأة أو فارغة للتعبئة اليدوية.</p></div></header>" + prLockNote() +
       '<div class="srp-bar"><span class="srp-note">' + UI.doc + " العام الدراسي للحفظ: <b>" + esc(prYear() === "0" ? "غير محدد" : AR(prYear()) + "هـ") + '</b> · من «بيانات المدرسة»</span>' +
       '<span class="srp-sp"></span><button class="srx-btn" type="button" data-prx="exm">تصدير من عدة مجالات</button><button class="srx-btn" type="button" data-prx="bk">تنزيل نسخة من التعبئة</button><button class="srx-btn" type="button" data-prx="rs">استرجاع نسخة</button></div>' +
       '<div class="srx-tools"><div class="srx-fieldw">' + UI.search + '<input class="srx-field" type="search" id="srpQ" placeholder="ابحث فيما عبّأته: اسم، رقم، عبارة…" autocomplete="off" aria-label="ابحث فيما عبّأته"></div><span class="srx-count" id="srpQN" role="status"></span></div>' +
@@ -1657,7 +1678,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     document.title = f[1] + " · السجلات المدرسية";
     var FL = [["all", "الكل"], ["fav", "المفضلة"], ["fill", "قيد التعبئة"], ["draft", "مسودة"], ["done", "مكتمل"], ["arch", "مؤرشف"], ["none", "لم تبدأ"]];
     box.innerHTML = crumbs([["السجلات والنماذج", "#pdf"], [f[1]]]) +
-      '<header class="srx-ph"><span class="srx-ic t3">' + icon(f[3]) + '</span><div><h1>' + esc(f[1]) + "</h1><p>" + AR(f[2]) + " صفحة من الملف الأصلي. اختر الصفحة لتعبئتها أو تصديرها.</p></div></header>" +
+      '<header class="srx-ph"><span class="srx-ic t3">' + icon(f[3]) + '</span><div><h1>' + esc(f[1]) + "</h1><p>" + AR(f[2]) + " صفحة من الملف الأصلي. اختر الصفحة لتعبئتها أو تصديرها.</p></div></header>" + prLockNote() +
       '<div class="srp-bar"><div class="srp-chips" role="group" aria-label="تصفية الصفحات">' + FL.map(function (x) { return '<button type="button" class="srp-chip" data-srx-free data-prf="' + x[0] + '" aria-pressed="' + (prSt.filter === x[0]) + '">' + x[1] + "</button>"; }).join("") +
       '</div><span class="srp-sp"></span><span class="srp-note" id="srpLoad">جارٍ تحميل الملف…</span><button class="srx-btn" type="button" data-prx="ex">تصدير أو طباعة من هذا الملف</button></div>' +
       '<div class="srp-thumbs" id="srpThumbs"></div><p class="srp-note" id="srpNone" hidden>لا توجد صفحات بهذه الحالة.</p>';
@@ -2391,6 +2412,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     var a = b.getAttribute("data-prx"), r = prRoute(), f = r && prFile(r.id);
     if (a === "bk") return prBackup();
     if (a === "rs") return prRestore();
+    if ((a === "exm" || a === "ex") && prLocked()) return;
     if (a === "exm") return prExportMulti();
     if (a === "ex" && f) return prExport(f, r.n);
     if (!PV) return;
