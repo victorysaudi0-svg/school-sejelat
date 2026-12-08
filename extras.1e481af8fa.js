@@ -1802,7 +1802,11 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   function prFieldHTML(me, x) {
     var r = x.r, t = r[4], v = me.v[x.k], st = 'style="' + prPos(me.p, r) + ";--fs:" + prFs(r).toFixed(1) + '"', a = 'data-i="' + esc(x.k) + '" ' + st;
     if (t === "c") return '<button type="button" class="srp-f c' + (v ? " on" : "") + '" ' + a + ' role="checkbox" aria-checked="' + !!v + '" aria-label="مربع اختيار">' + (v ? "✓" : "") + "</button>";
-    if (t === "sig" || t === "img") return '<button type="button" class="srp-f img' + (v ? " on" : "") + '" ' + a + ' aria-label="' + (t === "sig" ? "توقيع" : "ختم أو صورة") + '">' + (v ? '<img alt="" src="' + esc(v) + '">' : "<span>" + (t === "sig" ? "توقيع" : "ختم / صورة") + "</span>") + "</button>";
+    if (t === "sig" || t === "img") {
+      var label = t === "sig" ? "توقيع" : "ختم أو صورة";
+      var content = prImageValue(v) ? '<img alt="" src="' + esc(v) + '">' : "<span>" + esc(v || label) + "</span>";
+      return '<button type="button" class="srp-f img' + (v ? " on" : "") + '" ' + a + ' aria-label="' + label + '">' + content + "</button>";
+    }
     if (t === "m") return '<textarea class="srp-f m" ' + a + ' dir="auto" aria-label="حقل نصي">' + esc(v || "") + "</textarea>";
     return '<input class="srp-f ' + t + '" ' + a + ' dir="auto" value="' + esc(v || "") + '" aria-label="' + ({ num: "رقم الخطاب", att: "المرفقات", date: "التاريخ", dt: "التاريخ" }[t] || "حقل نصي") + '"' + (t === "date" || t === "dt" ? ' placeholder=" "' : "") + ">";
   }
@@ -2116,6 +2120,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     return c.toDataURL("image/png");
   }
   function prImgSize(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok([i.width, i.height]); }; i.onerror = function () { ok([1, 1]); }; i.src = src; }); }
+  function prImageValue(value) { return typeof value === "string" && /^data:image\/(png|jpeg);base64,/i.test(value); }
   function prParseRange(s, max) {
     var out = [], seen = {};
     prDigits(s).split(/[,،\s]+/).forEach(function (part) {
@@ -2139,7 +2144,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   function prBuild(groups, mode) {
     return Promise.all([prPdfLib(), prManifest(), prFont()]).then(function (a) {
       var L = a[0], man = a[1];
-      if (mode === "orig" && groups.length === 1 && groups[0].items.length === man[groups[0].id].pages.length)
+      if (mode === "orig" && groups.length === 1 && groups[0].items.length === man[groups[0].id].pages.length && groups[0].items.every(function (item, index) { return item.n === index + 1; }))
         return prGetBytes(groups[0].id, true).then(function (b) { return new Uint8Array(b); });
       return L.PDFDocument.create().then(function (out) {
         var head = prHead(mode === "fill" || mode === "school"), chain = Promise.resolve();
@@ -2150,7 +2155,10 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
               Promise.all(items.map(function (it) { return mode === "fill" ? prLoad(gr.id, it.n, it.c) : {}; })),
               Promise.all(items.map(function (it) { return mode === "fill" ? prTpl(gr.id, it.n) : null; }))]).then(function (b) {
               var src = b[0], vals = b[1], tpls = b[2];
-              return out.copyPages(src, items.map(function (it) { return it.n - 1; })).then(function (cp) {
+              var indices = items.map(function (it) { return it.n - 1; });
+              var repeated = indices.some(function (index, position) { return indices.indexOf(index) < position; });
+              var pages = repeated ? Promise.all(indices.map(function (index) { return out.copyPages(src, [index]).then(function (copy) { return copy[0]; }); })) : out.copyPages(src, indices);
+              return pages.then(function (cp) {
                 var jobs = [];
                 cp.forEach(function (pg, k) {
                   out.addPage(pg);
@@ -2172,8 +2180,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
                       pg.drawLine({ start: { x: cx - s * 0.08, y: cy - s * 0.26 }, end: { x: cx + s * 0.34, y: cy + s * 0.3 }, thickness: th, color: col });
                       return;
                     }
-                    if (fl[4] === "sig" || fl[4] === "img") {
-                      if (typeof val !== "string" || !/^data:image\/(png|jpeg)/.test(val)) return;
+                    if ((fl[4] === "sig" || fl[4] === "img") && prImageValue(val)) {
                       jobs.push(Promise.all([/^data:image\/png/.test(val) ? out.embedPng(val) : out.embedJpg(val), prImgSize(val)]).then(function (q) {
                         var s = Math.min(fl[2] / q[1][0], fl[3] / q[1][1]), w = q[1][0] * s, h = q[1][1] * s;
                         pg.drawImage(q[0], { x: X(fl[0]) + (fl[2] - w) / 2, y: Y(fl[1], fl[3]) + (fl[3] - h) / 2, width: w, height: h });
