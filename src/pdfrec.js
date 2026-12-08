@@ -960,7 +960,7 @@
   }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("#srxPdf [data-cp]"); if (t) { var r0 = /#pdf\/(\w+)\/(\d+)/.exec(t.getAttribute("href")); if (r0) prSt.copyOf[r0[1] + "/" + r0[2]] = t.getAttribute("data-cp"); }
+    var t = e.target.closest && e.target.closest("#srxPdf [data-cp], #srxDoms [data-cp]"); if (t) { var r0 = /#pdf\/(\w+)\/(\d+)/.exec(t.getAttribute("href")); if (r0) prSt.copyOf[r0[1] + "/" + r0[2]] = t.getAttribute("data-cp"); }
     var fb = e.target.closest && e.target.closest("#srxPdf [data-prf]");
     if (fb) { prSt.filter = fb.getAttribute("data-prf"); var bx = document.getElementById("srxPdf"), rr = prRoute(); if (bx && rr && rr.id) prFilter(bx, prFile(rr.id)); return; }
     var eb = e.target.closest && e.target.closest("#srxPdf [data-pre]");

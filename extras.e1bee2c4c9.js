@@ -2377,7 +2377,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("#srxPdf [data-cp]"); if (t) { var r0 = /#pdf\/(\w+)\/(\d+)/.exec(t.getAttribute("href")); if (r0) prSt.copyOf[r0[1] + "/" + r0[2]] = t.getAttribute("data-cp"); }
+    var t = e.target.closest && e.target.closest("#srxPdf [data-cp], #srxDoms [data-cp]"); if (t) { var r0 = /#pdf\/(\w+)\/(\d+)/.exec(t.getAttribute("href")); if (r0) prSt.copyOf[r0[1] + "/" + r0[2]] = t.getAttribute("data-cp"); }
     var fb = e.target.closest && e.target.closest("#srxPdf [data-prf]");
     if (fb) { prSt.filter = fb.getAttribute("data-prf"); var bx = document.getElementById("srxPdf"), rr = prRoute(); if (bx && rr && rr.id) prFilter(bx, prFile(rr.id)); return; }
     var eb = e.target.closest && e.target.closest("#srxPdf [data-pre]");
@@ -2447,6 +2447,32 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     mic: SVG('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>'),
     logo: SVG('<path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/>', 1.7)
   };
+  /* the design kit's line icons (img/icons/school/*.svg), drawn inline so each takes the colour of its place (gold in the sidebar, green on cards) */
+  var KSV = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
+  var KIT = {
+    home: KSV('<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'),
+    grid: KSV('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+    folder: KSV('<path d="M3 6h7l2 3h9v11H3z"/>'),
+    flag: KSV('<path d="M3 21h18M5 21V10l7-6 7 6v11M10 21v-5h4v5M9 11h1m4 0h1"/>'),
+    teach: KSV('<path d="m2 8 10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v8"/>'),
+    klass: KSV('<circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/>'),
+    cal: KSV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h1m3 0h1m3 0h1"/>'),
+    minutes: KSV('<circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10 8-4 7m8-7 4 7M8 18h8"/>'),
+    plan: KSV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 9-9m-5 0v5h5"/>'),
+    kpi: KSV('<path d="M3 21h18M5 21V12h4v9m2 0V8h4v13m2 0V3h4v18"/>'),
+    evid: KSV('<path d="M3 6h7l2 3h9v11H3zM8 14l3 3 5-5"/>'),
+    star: KSV('<path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>'),
+    layers: KSV('<path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/>'),
+    check: KSV('<path d="m5 12 5 5L20 7"/>'),
+    doc: KSV('<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/>'),
+    restore: KSV('<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/>'),
+    arrow: KSV('<path d="M20 12H4m7-7-7 7 7 7"/>'),
+    screen: KSV('<rect x="4" y="3" width="16" height="13" rx="2"/><path d="M2 20h20M10 7l5 3-5 3z"/>'),
+    book: KSV('<path d="M12 6Q7 2 3 4v15q5-2 9 2 4-4 9-2V4q-4-2-9 2v15"/>'),
+    full: KSV('<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/>'),
+    backup: KSV('<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/>')
+  };
+  function kicon(k) { return KIT[k] || icon(k); }
   function appIcon(k) { var ee = SR("ee") || {}; return String(ee[k] || ee.blank || UI.doc).replace(/\s(width|height)="[\d.]+"/g, ""); }
   function icon(k) { return UI[k] || appIcon(k); }
 
@@ -2770,11 +2796,70 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     var s = schoolName(), h = new Date().getHours();
     return '<section class="srx-hero" id="srxHero" data-srx-free aria-labelledby="srxHeroT"><div class="srx-hero-tx">' +
       '<p class="srx-kick"><span>' + (h < 12 ? "صباح الخير" : "مساء الخير") + "</span>" + dates().map(function (x) { return '<span class="dot" aria-hidden="true"></span><span>' + esc(x) + "</span>"; }).join("") + "</p>" +
-      '<h1 id="srxHeroT">أهلًا بك في مساحة عملك</h1>' +
-      (s ? '<p class="srx-hero-school"><span class="srx-chip">' + esc(s) + "</span></p>" : "") +
-      '<p class="srx-hero-d">سجلات مدرستك وجداولها ولجانها وتقاريرها في مكان واحد، بترويسة مدرستك والتاريخ الهجري، جاهزة للطباعة والتنزيل.</p></div>' +
-      '<div class="srx-hero-acts"><a class="srx-btn pri" href="#hub">استكشف الخدمات</a><a class="srx-btn" href="#hub-records">السجلات المدرسية</a></div>' +
-      '<button type="button" class="srx-hero-search" data-srxcmd aria-label="البحث الشامل في الخدمات والسجلات">' + UI.search + "<span>ابحث عن سجل أو خدمة، أو اكتب ما تريد إنجازه…</span><kbd>" + KEY + "</kbd></button></section>";
+      '<h1 id="srxHeroT">مرحبًا بك في السجلات المدرسية</h1>' +
+      '<p class="srx-hero-d">إدارة وتنظيم السجلات والنماذج لجميع مجالات العمل المدرسي</p>' +
+      (s ? '<p class="srx-hero-school"><span class="srx-chip">' + esc(s) + "</span></p>" : "") + "</div>" +
+      '<div class="srx-hero-art"><img src="img/school/hero-school.webp" alt="" width="684" height="158" decoding="async" fetchpriority="high"></div></section>';
+  }
+
+  /* ---- 16g1) Record domains on the home page: totals and progress come from what was entered in «السجلات والنماذج»
+     (prSummary: a page counts as complete when it is marked «مكتمل» or «مؤرشف», as started once it holds data or a status). ---- */
+  var DOM_ART = { admin: "administration", environment: "school-environment", teaching: "teaching-learning", outcomes: "learning-outcomes",
+    support: "supporting-records", procedures: "procedural-guide", distance: "distance-learning" };
+  var DOM_IC = { admin: "doc", environment: "doc", teaching: "teach", outcomes: "kpi", support: "evid", procedures: "doc", distance: "screen" };
+  var DOM_OPAQUE = { admin: 1, environment: 1, distance: 1 };   /* cut from the reference with their white ground: framed softly */
+  function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
+  function statHTML(ic, id, label) {
+    return '<div class="srx-stat"><span class="srx-stat-ic">' + KIT[ic] + '</span><span class="srx-stat-tx"><b id="' + id + '">…</b><small>' + label + "</small></span></div>";
+  }
+  function statsHTML() {
+    var tot = PDF_FILES.reduce(function (a, f) { return a + f[2]; }, 0);
+    return '<section class="srx-stats" id="srxStats" data-srx-free aria-label="ملخص إنجاز السجلات والنماذج">' +
+      '<div class="srx-stat"><span class="srx-stat-ic">' + KIT.grid + '</span><span class="srx-stat-tx"><b>' + AR(PDF_FILES.length) + "</b><small>إجمالي المجالات</small></span></div>" +
+      '<div class="srx-stat"><span class="srx-stat-ic">' + KIT.layers + '</span><span class="srx-stat-tx"><b>' + AR(tot) + "</b><small>إجمالي الصفحات</small></span></div>" +
+      statHTML("check", "srxStDone", "الصفحات المكتملة") + statHTML("doc", "srxStLeft", "الصفحات المتبقية") +
+      '<div class="srx-stat srx-stat-ring"><span class="srx-ring" id="srxStRing" style="--p:0" role="img" aria-label="نسبة الإنجاز الكلية"></span><span class="srx-stat-tx"><b id="srxStPct">…</b><small>نسبة الإنجاز الكلية</small></span></div>' +
+      '<a class="srx-btn pri srx-stats-go" href="#hub-reports">' + KIT.kpi + "<span>التقارير والإحصائيات</span>" + KIT.arrow + "</a></section>";
+  }
+  function domsHTML() {
+    return '<section class="srx-sec srx-doms" id="srxDoms" data-srx-free aria-labelledby="srxDomsT"><div class="srx-domh">' +
+      '<h2 id="srxDomsT"><span class="srx-domh-ic">' + KIT.layers + "</span>المجالات المدرسية</h2>" +
+      '<div class="srx-fieldw">' + UI.search + '<input class="srx-field" type="search" id="srpQ" placeholder="ابحث فيما عبّأته: اسم، رقم، عبارة…" autocomplete="off" aria-label="ابحث فيما عبّأته في السجلات"></div>' +
+      '<a class="srx-btn srx-restore" href="#backup">' + KIT.restore + "<span>استرجاع نسخة احتياطية</span></a></div>" +
+      '<span class="srx-count" id="srpQN" role="status"></span><div id="srpRes"></div>' +
+      '<div class="srx-dgrid">' + PDF_FILES.map(function (f) {
+        return '<a class="srx-dom" href="#pdf/' + f[0] + '" data-dom="' + f[0] + '"><span class="srx-dom-tx">' +
+          '<span class="srx-dom-h"><span class="srx-dom-ic">' + kicon(DOM_IC[f[0]] || "doc") + "</span><b>" + esc(f[1]) + "</b></span>" +
+          '<span class="srx-dom-meta"><span>' + AR(f[2]) + ' صفحة</span><span class="dot" aria-hidden="true"></span><span data-dst>…</span></span>' +
+          '<span class="srx-dom-prog"><span class="srx-dom-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="نسبة إنجاز ' + esc(f[1]) + '"><i class="st"></i><i class="dn"></i></span><span class="srx-dom-pct" data-dpct>٠٪</span></span>' +
+          '<span class="srx-dom-go">استعراض السجلات' + KIT.arrow + "</span></span>" +
+          '<span class="srx-dom-art' + (DOM_OPAQUE[f[0]] ? " op" : "") + '"><img src="img/school/' + DOM_ART[f[0]] + '.webp" alt="" loading="lazy" decoding="async"></span></a>';
+      }).join("") + "</div></section>";
+  }
+  function paintDoms() {
+    var box = document.getElementById("srxDoms"); if (!box || typeof prSummary !== "function") return;
+    prSummary().then(function (S) {
+      var by = {}, tot = 0, done = 0;
+      PDF_FILES.forEach(function (f) { by[f[0]] = { n: f[2], done: 0, start: 0 }; tot += f[2]; });
+      Object.keys(S).forEach(function (k) {
+        var id = k.split("/")[0], n = +k.split("/")[1], d = by[id], x = S[k]; if (!d || !(n >= 1 && n <= d.n)) return;
+        if (x.st === "done" || x.st === "arch") d.done++; else if (x.data || x.st) d.start++;
+      });
+      PDF_FILES.forEach(function (f) {
+        var d = by[f[0]], el = box.querySelector('[data-dom="' + f[0] + '"]'); if (!el) return; done += d.done;
+        var p = pct(d.done, d.n), ps = pct(d.done + d.start, d.n);
+        el.querySelector("[data-dst]").textContent = d.done === d.n ? "مكتمل" : d.done ? "مكتمل " + AR(d.done) + (d.start ? " · قيد التعبئة " + AR(d.start) : "") : d.start ? "بدأ العمل · " + cnt(d.start, PAGES) + " قيد التعبئة" : "لم تبدأ التعبئة";
+        el.classList.toggle("on", !!(d.done || d.start)); el.classList.toggle("ok", d.done === d.n);
+        var bar = el.querySelector(".srx-dom-bar"); bar.style.setProperty("--d", p + "%"); bar.style.setProperty("--s", ps + "%"); bar.setAttribute("aria-valuenow", p);
+        bar.setAttribute("aria-valuetext", "مكتمل " + AR(p) + "٪" + (d.start ? "، وبدأ العمل في " + cnt(d.start, PAGES) : ""));
+        el.querySelector("[data-dpct]").textContent = AR(p) + "٪";
+      });
+      var P = pct(done, tot), set = function (id, t) { var e = document.getElementById(id); if (e) e.textContent = t; };
+      set("srxStDone", AR(done)); set("srxStLeft", AR(tot - done)); set("srxStPct", AR(P) + "٪");
+      var r = document.getElementById("srxStRing"); if (r) { r.style.setProperty("--p", P); r.setAttribute("aria-label", "نسبة الإنجاز الكلية " + AR(P) + "٪"); }
+    }).catch(function () {});
+    var q = document.getElementById("srpQ");
+    if (q && !q._srx) { q._srx = 1; var qt = 0; q.addEventListener("input", function () { clearTimeout(qt); qt = setTimeout(function () { prSearch(q.value.trim()); }, 200); }); }
   }
   function hubPreviewHTML() {
     var R = registry(), tools = R.filter(function (x) { return x.kind !== "record"; }).length;
@@ -2787,12 +2872,12 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     if (!isHome()) return;
     var wrap = document.querySelector("main#view > .wrap"); if (!wrap || document.getElementById("srxHero")) return;
     if (registry().length < 60) return;   /* the app is still starting */
-    var html = heroHTML() + quickHTML() + hubPreviewHTML() +
+    var html = heroHTML() + statsHTML() + domsHTML() + quickHTML() + hubPreviewHTML() +
       '<section class="srx-sec" data-srx-free aria-labelledby="srxMineT"><div class="srx-sech"><h2 id="srxMineT">المفضلة وآخر استخدام</h2></div><div id="srxMine">' + mineLists(false) + "</div></section>" +
       '<h2 class="srx-divh" id="srxBoardT">لوحة المدرسة</h2>';
     var intro = wrap.querySelector(":scope > .intro");
     if (intro) intro.insertAdjacentHTML("afterend", html); else wrap.insertAdjacentHTML("afterbegin", html);
-    foldRecords(wrap); watchHeroSearch();
+    foldRecords(wrap); watchHeroSearch(); paintDoms();
   }
   /* the full list of records by standard (the app's own finder and progress cards) folds into one section on the home page */
   function foldRecords(wrap) {
@@ -2806,12 +2891,12 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   }
   var heroIO = null;
   function watchHeroSearch() {
-    var hs = document.querySelector(".srx-hero-search"), H = document.documentElement; if (!hs || !window.IntersectionObserver) return;
+    var hs = document.querySelector(".srx-hero-search"), H = document.documentElement; if (!hs || !window.IntersectionObserver) { H.classList.remove("srx-herosearch"); return; }
     if (heroIO) heroIO.disconnect();
     heroIO = new IntersectionObserver(function (es) { H.classList.toggle("srx-herosearch", es[0].isIntersecting); });
     heroIO.observe(hs);
   }
-  function repaintHome() { ["srxHero", "srxQuick", "srxHubPrev", "srxBoardT"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); var m = document.getElementById("srxMine"); if (m) m.closest("section").remove(); homeShell(); }
+  function repaintHome() { ["srxHero", "srxStats", "srxDoms", "srxQuick", "srxHubPrev", "srxBoardT"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); var m = document.getElementById("srxMine"); if (m) m.closest("section").remove(); homeShell(); }
 
 
   /* ---- 16h0) Service cards: semantic colours, service icons, short descriptions, sub-categories ----
@@ -3285,7 +3370,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 
   /* ---- 16j) Sidebar, top bar, bottom navigation ---- */
   function si(h, ic, t, n) {
-    return '<a class="srx-si" href="' + esc(h) + '" data-h="' + esc(h) + '" title="' + esc(t) + '"><span class="ic">' + icon(ic) + '</span><span class="tx">' + esc(t) + "</span>" + (n ? '<span class="n">' + AR(n) + "</span>" : "") + "</a>";
+    return '<a class="srx-si" href="' + esc(h) + '" data-h="' + esc(h) + '" title="' + esc(t) + '"><span class="ic">' + kicon(ic) + '</span><span class="tx">' + esc(t) + "</span>" + (n ? '<span class="n">' + AR(n) + "</span>" : "") + "</a>";
   }
   function sideHTML() {
     var pins = favs().filter(function (x) { return x.pin; }).slice(0, 6), open = opt("secs", "1") === "1";
@@ -3374,7 +3459,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   function isDark() { var t = document.documentElement.getAttribute("data-theme"); return t === "dark" || (t !== "light" && mqDark.matches); }
   function syncDark() {
     var d = isDark(), H = document.documentElement; H.classList.toggle("srx-dark", d);
-    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", d ? "#0F1716" : "#103F36");
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", d ? "#0F1716" : "#103C33");
     paintTheme();
   }
   function paintTheme() {

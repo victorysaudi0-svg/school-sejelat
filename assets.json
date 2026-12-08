@@ -93,9 +93,17 @@
 "img/f63b0aacbb3a.jpg",
 "img/f800932a26e6.jpg",
 "img/f89219da8a27.jpg",
-"img/fe31d68e2479.jpg"
+"img/fe31d68e2479.jpg",
+"img/school/administration.webp",
+"img/school/distance-learning.webp",
+"img/school/hero-school.webp",
+"img/school/learning-outcomes.webp",
+"img/school/procedural-guide.webp",
+"img/school/school-environment.webp",
+"img/school/supporting-records.webp",
+"img/school/teaching-learning.webp"
 ],
-"extras": "extras.1e481af8fa.js",
+"extras": "extras.e1bee2c4c9.js",
 "more": [
 "fonts/plex.css",
 "fonts/plex-arabic-400-arabic.woff2",
@@ -117,5 +125,5 @@
 "view.5125642e85.css",
 "view.b2f6986608.js"
 ],
-"shell": "shell.cac5343d55.css"
+"shell": "shell.43cbbb9c71.css"
 }
