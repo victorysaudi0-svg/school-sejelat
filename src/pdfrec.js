@@ -184,14 +184,14 @@
     document.title = "السجلات والنماذج · السجلات المدرسية";
     var tot = PDF_FILES.reduce(function (a, f) { return a + f[2]; }, 0);
     box.innerHTML = crumbs([["السجلات والنماذج"]]) +
-      '<header class="srx-ph"><span class="srx-ic t3">' + icon("folder") + '</span><div><h1>السجلات والنماذج</h1><p>' +
+      '<header class="srx-ph">' + schoolIcon("records", "lg", null, icon("folder")) + '<div><h1>السجلات والنماذج</h1><p>' +
       "ملفات السجلات الأصلية كما هي (" + AR(PDF_FILES.length) + " ملفات، " + AR(tot) + " صفحة)، تُعبّأ إلكترونيًا فوق الصفحة الأصلية وتُحفظ على جهازك، ثم تُصدَّر أو تُطبع معبأة أو فارغة للتعبئة اليدوية.</p></div></header>" + prLockNote() +
       '<div class="srp-bar"><span class="srp-note">' + UI.doc + " العام الدراسي للحفظ: <b>" + esc(prYear() === "0" ? "غير محدد" : AR(prYear()) + "هـ") + '</b> · من «بيانات المدرسة»</span>' +
       '<span class="srp-sp"></span><button class="srx-btn" type="button" data-prx="exm">تصدير من عدة مجالات</button><button class="srx-btn" type="button" data-prx="bk">تنزيل نسخة من التعبئة</button><button class="srx-btn" type="button" data-prx="rs">استرجاع نسخة</button></div>' +
       '<div class="srx-tools"><div class="srx-fieldw">' + UI.search + '<input class="srx-field" type="search" id="srpQ" placeholder="ابحث فيما عبّأته: اسم، رقم، عبارة…" autocomplete="off" aria-label="ابحث فيما عبّأته"></div><span class="srx-count" id="srpQN" role="status"></span></div>' +
       '<div id="srpRes"></div>' +
       '<div class="srp-files">' + PDF_FILES.map(function (f) {
-        return '<a class="srp-file" href="#pdf/' + f[0] + '"><span class="srx-ic t3">' + icon(f[3]) + '</span><span class="tx"><b>' + esc(f[1]) + "</b><small>" + AR(f[2]) + ' صفحة · <span data-prc="' + f[0] + '">…</span></small></span><span class="srp-go">' + (SI.arrow || "") + "</span></a>";
+        return '<a class="srp-file" href="#pdf/' + f[0] + '">' + schoolIcon({ kind: "record", id: f[0] }, 84, null, icon(f[3])) + '<span class="tx"><b>' + esc(f[1]) + "</b><small>" + AR(f[2]) + ' صفحة · <span data-prc="' + f[0] + '">…</span></small></span><span class="srp-go">' + (SI.arrow || "") + "</span></a>";
       }).join("") + "</div>" +
       '<section class="srp-favs" id="srpFavs" hidden><h2>المفضلة</h2><div class="srp-thumbs" id="srpFavT"></div></section>';
     Promise.all([prSummary(), prMeta("fav", []), prManifest()]).then(function (a) {
@@ -261,7 +261,7 @@
     document.title = f[1] + " · السجلات المدرسية";
     var FL = [["all", "الكل"], ["fav", "المفضلة"], ["fill", "قيد التعبئة"], ["draft", "مسودة"], ["done", "مكتمل"], ["arch", "مؤرشف"], ["none", "لم تبدأ"]];
     box.innerHTML = crumbs([["السجلات والنماذج", "#pdf"], [f[1]]]) +
-      '<header class="srx-ph"><span class="srx-ic t3">' + icon(f[3]) + '</span><div><h1>' + esc(f[1]) + "</h1><p>" + AR(f[2]) + " صفحة من الملف الأصلي. اختر الصفحة لتعبئتها أو تصديرها.</p></div></header>" + prLockNote() +
+      '<header class="srx-ph">' + schoolIcon({ kind: "record", id: f[0] }, 96, null, icon(f[3])) + '<div><h1>' + esc(f[1]) + "</h1><p>" + AR(f[2]) + " صفحة من الملف الأصلي. اختر الصفحة لتعبئتها أو تصديرها.</p></div></header>" + prLockNote() +
       '<div class="srp-bar"><div class="srp-chips" role="group" aria-label="تصفية الصفحات">' + FL.map(function (x) { return '<button type="button" class="srp-chip" data-srx-free data-prf="' + x[0] + '" aria-pressed="' + (prSt.filter === x[0]) + '">' + x[1] + "</button>"; }).join("") +
       '</div><span class="srp-sp"></span><span class="srp-note" id="srpLoad">جارٍ تحميل الملف…</span><button class="srx-btn" type="button" data-prx="ex">تصدير أو طباعة من هذا الملف</button></div>' +
       '<div class="srp-thumbs" id="srpThumbs"></div><p class="srp-note" id="srpNone" hidden>لا توجد صفحات بهذه الحالة.</p>';

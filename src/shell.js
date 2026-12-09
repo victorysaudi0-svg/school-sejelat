@@ -63,6 +63,62 @@
   function appIcon(k) { var ee = SR("ee") || {}; return String(ee[k] || ee.blank || UI.doc).replace(/\s(width|height)="[\d.]+"/g, ""); }
   function icon(k) { return UI[k] || appIcon(k); }
 
+  /* ---- 16a2) SchoolIcon: one place that maps every service, section and record to a soft-3D asset from
+     img/school-3d/ (relative path, so it works under /school-sejelat/ on GitHub Pages and inside the desktop app).
+     New icons: drop the .webp in img/school-3d/, add its name to S3D_TILES (or S3D_ART), then map ids below. ---- */
+  var S3D_DIR = "img/school-3d/";   /* the seven domain pictures (S3D_ART) are shared with the home cards in img/school/ */
+  var S3D_TILES = { home: 1, services: 1, records: 1, "school-management": 1, teachers: 1, students: 1, calendar: 1, teams: 1, quality: 1, reports: 1, portfolio: 1,
+    online: 1, bell: 1, star: 1, moon: 1, settings: 1, filter: 1, search: 1, view: 1, add: 1, edit: 1, "delete": 1, share: 1, print: 1, download: 1, restore: 1 };
+  var S3D_ART = { administration: 1, "school-environment": 1, "teaching-learning": 1, "learning-outcomes": 1, "procedural-guide": 1, "supporting-records": 1, "distance-learning": 1 };
+  var S3D_OP = { administration: 1, "school-environment": 1, "distance-learning": 1 };   /* cut with a fixed background: shown inside a light frame */
+  /* the record domains (#pdf/<id>) use the large domain art */
+  var S3D_REC = { admin: "administration", environment: "school-environment", teaching: "teaching-learning", outcomes: "learning-outcomes",
+    support: "supporting-records", procedures: "procedural-guide", distance: "distance-learning" };
+  var S3D_CAT = { lead: "school-management", records: "records", teachers: "teachers", students: "students", sched: "calendar", committees: "teams",
+    plan: "quality", reports: "reports", achieve: "portfolio", support: "settings", mine: "star" };
+  /* services: by id first (exact meaning), then by the service's own line icon, then by its section */
+  var S3D_ID = { attendance: "calendar", staffatt: "calendar", clsatt: "calendar", absmap: "calendar", timetable: "calendar", periods: "calendar", duty: "calendar",
+    cover: "calendar", calendar: "calendar", occasions: "calendar", students: "students", stu360: "students", teacher: "teachers", svisit: "teachers",
+    committees: "teams", minutes: "teams", cagenda: "teams", pmeet: "teams", plan: "quality", aplan: "quality", cplan: "quality", hplan: "quality", guide: "quality",
+    reports: "reports", kpi: "reports", monthly: "reports", portfolio: "portfolio", evidence: "portfolio", tachieve: "portfolio", tree: "portfolio",
+    backup: "restore", merge: "restore", yearend: "restore", chglog: "restore", "school-info": "school-management", setup: "settings", tools: "services",
+    letters: "edit", corresp: "records", morning: "bell", board: "bell", screen: "view", tbooks: "records", lrc: "records", exams: "records", examwork: "records" };
+  var S3D_LINE = { clipList: "records", users: "students", trend: "reports", book: "records", calendar: "calendar", fileText: "records", checkSq: "quality",
+    fileChart: "reports", calCheck: "calendar", present: "reports", trophy: "star", compass: "quality", sparkles: "star", map: "quality", bulb: "star",
+    barChart: "reports", archive: "records", fileCheck: "portfolio", target: "quality", logout: "calendar", userCheck: "calendar", seat: "students",
+    hourglass: "calendar", clipCheck: "quality", userSwap: "calendar", idCard: "students", heart: "students", sun: "bell", inbox: "records", gift: "star",
+    bus: "students", chat: "share", steth: "students", listCheck: "quality", award: "star", pencil: "edit", layers: "records", network: "teams", dice: "star",
+    heat: "reports", eye: "view", shieldAlert: "bell", star: "star", mail: "share", alert: "bell", msgSquare: "share", smile: "students", lifebuoy: "teams",
+    flag: "school-management", utensils: "services", firstaid: "students", syringe: "students", calGrid: "calendar", bell: "bell", party: "star",
+    rocket: "quality", pulse: "reports", activity: "reports", gauge: "reports", folderStar: "portfolio", image: "portfolio", crown: "star", tree: "portfolio",
+    building: "school-management", wand: "settings", download: "download", merge: "restore", key: "settings", monitor: "download", sync: "restore",
+    grid4: "services", help: "search", tv: "view", zap: "star", mic: "share", filePen: "edit", fileAlert: "bell", megaphone: "bell", news: "records",
+    monCheck: "view", userPlus: "add", bookOpen: "records", flask: "services", library: "records", wallet: "reports", shieldCheck: "quality", wrench: "settings",
+    history: "restore", teach: "teachers", klass: "students", cal: "calendar", minutes: "teams", plan: "quality", kpi: "reports", full: "school-management", report: "reports", dash: "services", card: "students", evid: "portfolio", backup: "restore", app: "download", folder: "records", grid: "services" };
+  function s3dKey(x) {
+    if (!x) return "services";
+    if (typeof x === "string") return S3D_TILES[x] || S3D_ART[x] ? x : S3D_LINE[x] || S3D_CAT[x] || "services";
+    if (x.kind === "record") { var rid = String(x.id || "").replace(/^pdf-/, ""); if (S3D_REC[rid]) return S3D_REC[rid]; }
+    if (x.id && S3D_ID[x.id]) return S3D_ID[x.id];
+    var m = metaOf(x); if (m && m[2] && S3D_LINE[m[2]]) return S3D_LINE[m[2]];
+    if (x.ic && S3D_LINE[x.ic]) return S3D_LINE[x.ic];
+    return S3D_CAT[x.cat] || "services";
+  }
+  var S3D_PX = { btn: 22, nav: 30, svc: 52, lg: 64, dom: 120 };
+  /* schoolIcon(key or service, size, label?): decorative by default (aria-hidden); pass a label when the icon stands alone.
+     If a file is missing, the line icon underneath shows instead (see the capture «error» listener below). */
+  function schoolIcon(x, size, label, fb) {
+    var k = s3dKey(x), px = S3D_PX[size] || +size || 30, art = !!S3D_ART[k];
+    var line = fb || (typeof x === "string" ? kicon(x) : x ? svcIcon(x) : UI.doc);
+    return '<span class="sx3 sx3-' + (S3D_PX[size] ? size : "c") + (art ? " art" : "") + (S3D_OP[k] ? " op" : "") + '" style="--sx:' + px + 'px"' +
+      (label ? ' role="img" aria-label="' + esc(label) + '"' : ' aria-hidden="true"') + ">" +
+      '<img src="' + (art ? "img/school/" : S3D_DIR) + k + '.webp" alt="" width="' + px + '" height="' + px + '" loading="lazy" decoding="async" draggable="false">' +
+      '<i class="sx3-fb">' + line + "</i></span>";
+  }
+  document.addEventListener("error", function (e) {
+    var t = e.target; if (t && t.tagName === "IMG" && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains("sx3")) t.parentNode.classList.add("bad");
+  }, true);
+
   /* ---- 16b) Service registry: one list of every service, built from the app's own data ---- */
   var CATS = [
     { k: "lead", t: "الإدارة والقيادة المدرسية", s: "الإدارة المدرسية", d: "صباح المدير والقرارات والخطابات والزيارات الإشرافية والتشغيل", ic: "flag", tone: 1 },
@@ -153,7 +209,7 @@
   function catCount(k) { var n = inCat(k).length; return cnt(n, k === "records" ? RECS : SVC); }
   function schoolName() { var s = ((SR("B") || {}).settings || {}).school || ""; return /^\s*(اسم المدرسة)?\s*$/.test(s) ? "" : s.trim(); }
   function tone(x) { var c = catOf(x.cat); return c ? c.tone : 1; }
-  function itemIcon(x) { return '<span class="srx-ic sem s-' + semOf(x) + '">' + svcIcon(x) + "</span>"; }
+  function itemIcon(x) { return schoolIcon(x, "svc"); }
   function linkAttrs(x) { return x.act ? 'href="#" data-srx="' + x.act + '"' : 'href="' + esc(x.h) + '"'; }
   function runAction(a) { ({ cards: openCards, tree: openTree, merge: openMerge, lic: openLicense, install: openInstall, update: openUpdate }[a] || function () {})(); }
   function go(h) {
@@ -202,7 +258,7 @@
   var cmd = null, MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
   var KEY = MAC ? "⌘K" : "Ctrl K";
   function optRow(id, x, q, sub) {
-    return '<div class="srx-opt" role="option" id="srxO' + id + '" data-h="' + esc(x.h) + '" aria-selected="false"><span class="ic s-' + semOf(x) + '">' + svcIcon(x) + '</span><span class="tx"><b>' + hl(x.t, q) +
+    return '<div class="srx-opt" role="option" id="srxO' + id + '" data-h="' + esc(x.h) + '" aria-selected="false"><span class="ic ic3">' + schoolIcon(x, "nav") + '</span><span class="tx"><b>' + hl(x.t, q) +
       "</b><small>" + esc(sub || ((catOf(x.cat) || {}).t || "") + (x.d ? " · " + x.d : "")) + '</small></span><span class="go">فتح ↵</span></div>';
   }
   function openPalette(initial) {
@@ -296,13 +352,13 @@
     var f = favs(), r = jget(REC_KEY), lim = full ? 40 : 6;
     var fl = f.length ? '<ul class="srx-mlist">' + f.slice(0, lim).map(function (x) {
       var it = byHash(x.h);
-      return '<li><a href="' + esc(x.h) + '">' + (x.pin ? UI.pin : (it ? svcIcon(it) : UI.star)) + '<span class="t">' + esc(it ? it.t : x.t) + "</span></a>" +
+      return '<li><a href="' + esc(x.h) + '">' + (x.pin ? UI.pin : (it ? schoolIcon(it, "nav") : UI.star)) + '<span class="t">' + esc(it ? it.t : x.t) + "</span></a>" +
         '<button type="button" class="srx-ib' + (x.pin ? " on" : "") + '" data-srxpin="' + esc(x.h) + '" aria-pressed="' + !!x.pin + '" aria-label="' + (x.pin ? "إلغاء التثبيت" : "تثبيت في القائمة الجانبية") + '" title="' + (x.pin ? "إلغاء التثبيت" : "تثبيت في القائمة الجانبية") + '">' + UI.pin + "</button>" +
         (full ? '<button type="button" class="srx-ib" data-srxunfav="' + esc(x.h) + '" aria-label="إزالة من المفضلة" title="إزالة من المفضلة">' + UI.x + "</button>" : "") + "</li>";
     }).join("") + "</ul>" : '<p class="srx-empty">اضغط ☆ بجانب أي خدمة، أو «أضف إلى المفضلة» أعلى أي صفحة، لتجدها هنا دائمًا.</p>';
     var rl = r.length ? '<ul class="srx-mlist">' + r.slice(0, lim).map(function (x) {
       var it = byHash(x.h);
-      return '<li><a href="' + esc(x.h) + '">' + (it ? svcIcon(it) : UI.clock) + '<span class="t">' + esc(it ? it.t : x.t) + "</span><small>" + ago(x.at) + "</small></a>" +
+      return '<li><a href="' + esc(x.h) + '">' + (it ? schoolIcon(it, "nav") : UI.clock) + '<span class="t">' + esc(it ? it.t : x.t) + "</span><small>" + ago(x.at) + "</small></a>" +
         (isFav(x.h) ? "" : '<button type="button" class="srx-ib" data-srxstar="' + esc(x.h) + '" aria-pressed="false" aria-label="إضافة إلى المفضلة" title="إضافة إلى المفضلة">' + UI.star + "</button>") + "</li>";
     }).join("") + "</ul>" : '<p class="srx-empty">ستظهر هنا آخر الخدمات والسجلات التي فتحتها.</p>';
     return '<div class="srx-mine"><div class="srx-card srx-mcol"><h3><span>' + UI.starOn + "المفضلة</span>" + (full ? "" : '<a class="srx-link" href="#hub-mine">إدارة</a>') + "</h3>" + fl + "</div>" +
@@ -335,7 +391,7 @@
     return '<section class="srx-sec" id="srxQuick" data-srx-free aria-labelledby="srxQuickT"><div class="srx-sech"><div><h2 id="srxQuickT">ماذا تريد أن تنجز اليوم؟</h2></div>' +
       '<button type="button" class="srx-btn sm ghost" data-srxquick>' + UI.gear + "تخصيص</button></div>" +
       '<div class="srx-qgrid">' + quickList().map(function (x, i) {
-        return "<a class=\"srx-qcard\" " + linkAttrs(x) + '><span class="srx-ic sem s-' + semOf(x) + '">' + svcIcon(x) + '</span><span class="srx-tx"><b>' + esc(x.t) + "</b><small>" + esc(SHORT[x.h] || shortOf(x)) + "</small></span></a>";
+        return "<a class=\"srx-qcard\" " + linkAttrs(x) + '>' + schoolIcon(x, "svc") + '<span class="srx-tx"><b>' + esc(x.t) + "</b><small>" + esc(SHORT[x.h] || shortOf(x)) + "</small></span></a>";
       }).join("") + "</div></section>";
   }
   function openQuickEditor() {
@@ -452,7 +508,7 @@
     var R = registry(), tools = R.filter(function (x) { return x.kind !== "record"; }).length;
     return '<section class="srx-sec" id="srxHubPrev" data-srx-free aria-labelledby="srxHubT"><div class="srx-sech"><div><h2 id="srxHubT">مركز الخدمات المدرسية</h2><p>' + cnt(tools, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة حسب طبيعة العمل</p></div>" +
       '<a class="srx-link" href="#hub">عرض الكل</a></div><div class="srx-cgrid">' + CATS.map(function (c) {
-        return '<a class="srx-cat" href="#hub-' + c.k + '"><span class="srx-ic t' + c.tone + '">' + icon(c.ic) + '</span><span class="srx-tx"><b>' + c.t + "</b><small>" + catCount(c.k) + "</small></span></a>";
+        return '<a class="srx-cat" href="#hub-' + c.k + '">' + schoolIcon(S3D_CAT[c.k], "svc", null, icon(c.ic)) + '<span class="srx-tx"><b>' + c.t + "</b><small>" + catCount(c.k) + "</small></span></a>";
       }).join("") + "</div></section>";
   }
   function homeShell() {
@@ -770,7 +826,7 @@
   }
   function svcCard(x) {
     return '<article class="srx-sc s-' + semOf(x) + '"><a class="srx-sc-a" ' + linkAttrs(x) + '>' +
-      '<span class="srx-sc-ic">' + svcIcon(x) + '</span><span class="srx-sc-tx"><b>' + esc(x.t) + '</b><small>' + esc(shortOf(x)) + '</small></span>' +
+      '<span class="srx-sc-ic ic3">' + schoolIcon(x, "svc") + '</span><span class="srx-sc-tx"><b>' + esc(x.t) + '</b><small>' + esc(shortOf(x)) + '</small></span>' +
       '<span class="srx-sc-go"><span class="t">فتح الخدمة</span>' + SI.arrow + '</span></a>' + favStar(x) + '</article>';
   }
   function svcGrid(items) { return '<div class="srx-cgrid">' + items.map(svcCard).join("") + "</div>"; }
@@ -785,7 +841,7 @@
       }
       return '<div class="srx-hcats">' + CATS.map(function (c) {
         var items = ordered(inCat(c.k));
-        return '<div class="srx-hcat"><a href="#hub-' + c.k + '"><span class="srx-ic t' + c.tone + '">' + icon(c.ic) + "</span><span><b>" + c.t + "</b><small>" + catCount(c.k) + " · " + c.d + "</small></span></a>" +
+        return '<div class="srx-hcat"><a href="#hub-' + c.k + '">' + schoolIcon(S3D_CAT[c.k], "lg", null, icon(c.ic)) + "<span><b>" + c.t + "</b><small>" + catCount(c.k) + " · " + c.d + "</small></span></a>" +
           "<ul>" + items.slice(0, 4).map(function (x) { return "<li><a " + linkAttrs(x) + ">" + esc(x.t) + "</a></li>"; }).join("") + "</ul>" +
           '<a class="srx-btn sm more" href="#hub-' + c.k + '">عرض جميع خدمات القسم (' + AR(items.length) + ")</a></div>";
       }).join("") + "</div>";
@@ -809,7 +865,7 @@
   function hubSort() { return pref("hubsort", "def", ["def", "name", "recent", "fav"]); }
   function recentHashes() { return jget(REC_KEY).map(function (x) { return x.h; }); }
   function secArt(c) {
-    var ic = icon(c.ic).replace("<svg ", '<svg x="208" y="34" width="72" height="72" ');
+    var ic = '<image href="' + S3D_DIR + (S3D_CAT[c.k] || "services") + '.webp" x="200" y="26" width="88" height="88" preserveAspectRatio="xMidYMid meet"/>';
     return '<svg class="srx-sh-art" viewBox="0 0 340 140" preserveAspectRatio="xMinYMid slice" aria-hidden="true" focusable="false">' +
       '<defs><pattern id="srxStar8" width="34" height="34" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width=".8">' +
       '<rect x="10" y="10" width="14" height="14"/><rect x="10" y="10" width="14" height="14" transform="rotate(45 17 17)"/></g></pattern>' +
@@ -820,7 +876,7 @@
   }
   function secHead(k, c) {
     var n = inCat(k).length, subs = subsOf(k);
-    return '<header class="srx-sh s-' + (CAT_SEM[k] || "em") + '"><span class="srx-sh-ic">' + icon(c.ic) + '</span><div class="srx-sh-tx"><h1>' + c.t + "</h1><p>" + c.d + "</p>" +
+    return '<header class="srx-sh s-' + (CAT_SEM[k] || "em") + '"><span class="srx-sh-ic ic3">' + schoolIcon(S3D_CAT[k], "lg", null, icon(c.ic)) + '</span><div class="srx-sh-tx"><h1>' + c.t + "</h1><p>" + c.d + "</p>" +
       '<div class="srx-sh-n"><span>' + catCount(k) + "</span>" + (subs.length ? "<span>" + AR(subs.length) + " تصنيفات فرعية</span>" : "") + "</div></div>" + secArt(c) + "</header>";
   }
   function chip(f, label, n, ic) {
@@ -917,7 +973,7 @@
     var c = catOf(k), html;
     if (k === "mine") {
       document.title = "المفضلة وآخر استخدام · السجلات المدرسية";
-      html = crumbs([["المفضلة وآخر استخدام"]]) + '<header class="srx-ph"><span class="srx-ic t3">' + UI.starOn + '</span><div><h1>المفضلة وآخر استخدام</h1><p>ثبّت الخدمات المهمة لتظهر في القائمة الجانبية، وارجع بسرعة إلى ما فتحته مؤخرًا. لا يُحفظ هنا إلا أسماء الخدمات، ولا شيء من بيانات الطلاب.</p></div></header>' +
+      html = crumbs([["المفضلة وآخر استخدام"]]) + '<header class="srx-ph">' + schoolIcon("star", "lg", null, UI.starOn) + '<div><h1>المفضلة وآخر استخدام</h1><p>ثبّت الخدمات المهمة لتظهر في القائمة الجانبية، وارجع بسرعة إلى ما فتحته مؤخرًا. لا يُحفظ هنا إلا أسماء الخدمات، ولا شيء من بيانات الطلاب.</p></div></header>' +
         '<div id="srxMine" data-full="1">' + mineLists(true) + "</div>";
     } else if (k && !c) { location.hash = "#hub"; return; }
     else if (k) {
@@ -928,7 +984,7 @@
     else {
       document.title = "مركز الخدمات · السجلات المدرسية";
       html = crumbs([["مركز الخدمات"]]) +
-        '<header class="srx-ph"><span class="srx-ic t1">' + icon("grid") + "</span><div><h1>مركز الخدمات</h1><p>" +
+        '<header class="srx-ph">' + schoolIcon("services", "lg", null, icon("grid")) + "<div><h1>مركز الخدمات</h1><p>" +
         cnt(registry().filter(function (x) { return x.kind !== "record"; }).length, SVC) + " و" + cnt(inCat("records").filter(function (x) { return x.kind === "record"; }).length, RECS) + "، مصنفة في عشرة أقسام حسب طبيعة العمل المدرسي." + (role() && role() !== "all" ? " الخدمات المناسبة لدورك تظهر أولًا، وكل شيء يبقى متاحًا." : "") + "</p></div></header>" +
         filterBox("ابحث في كل الخدمات والسجلات…") + '<div id="srxHubBody" class="srx-cards v-grid">' + hubBody("", "") + "</div>";
     }
@@ -953,11 +1009,14 @@
     if (back) { var bh = back.getAttribute("href") || ""; if (bh && bh !== "#tools" && bh !== "#" && bh !== h) trail.push([back.textContent.replace(/^[\s→←]+/, "").trim(), bh]); }
     var h1 = head.querySelector("h1"); trail.push([(x && x.t) || (h1 && h1.textContent.trim()) || document.title]);
     page.insertAdjacentHTML("afterbegin", crumbs(trail));
+    /* the service's 3D icon beside the page title (decorative; the title already names it) */
+    var ik = x || (/^#r-/.test(h) ? "records" : h === "#setup" ? "settings" : null);
+    if (ik && h1 && !head.querySelector(":scope > .sx3")) { h1.insertAdjacentHTML("beforebegin", schoolIcon(ik, "lg")); head.classList.add("srx-th3"); }
   }
 
   /* ---- 16j) Sidebar, top bar, bottom navigation ---- */
   function si(h, ic, t, n) {
-    return '<a class="srx-si" href="' + esc(h) + '" data-h="' + esc(h) + '" title="' + esc(t) + '"><span class="ic">' + kicon(ic) + '</span><span class="tx">' + esc(t) + "</span>" + (n ? '<span class="n">' + AR(n) + "</span>" : "") + "</a>";
+    return '<a class="srx-si" href="' + esc(h) + '" data-h="' + esc(h) + '" title="' + esc(t) + '"><span class="ic">' + (ic === "pin" ? kicon(ic) : schoolIcon(ic, "nav", null, kicon(ic))) + '</span><span class="tx">' + esc(t) + "</span>" + (n ? '<span class="n">' + AR(n) + "</span>" : "") + "</a>";
   }
   function sideHTML() {
     var pins = favs().filter(function (x) { return x.pin; }).slice(0, 6), open = opt("secs", "1") === "1";
@@ -969,7 +1028,7 @@
       '<div class="srx-slabel">مساحتي</div>' + si("#hub-mine", "star", "المفضلة وآخر استخدام") +
       pins.map(function (p) { var x = byHash(p.h); return si(p.h, "pin", x ? x.t : p.t); }).join("") + "</nav>" +
       '<div class="srx-sfoot">' + si("#school-info", "full", "بيانات المدرسة") + si("#backup", "backup", "النسخ الاحتياطي") +
-      '<button type="button" class="srx-si" data-srxset title="الإعدادات"><span class="ic">' + UI.gear + '</span><span class="tx">الإعدادات</span></button>' +
+      '<button type="button" class="srx-si" data-srxset title="الإعدادات"><span class="ic">' + schoolIcon("settings", "nav", null, UI.gear) + '</span><span class="tx">الإعدادات</span></button>' +
       '<button type="button" class="srx-si srx-collapse" data-srxcollapse aria-label="طي القائمة الجانبية" title="طي القائمة"><span class="ic">' + UI.side + '</span><span class="tx">طي القائمة</span></button></div></div>';
   }
   function topHTML() {

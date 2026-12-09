@@ -101,9 +101,35 @@
 "img/school/procedural-guide.webp",
 "img/school/school-environment.webp",
 "img/school/supporting-records.webp",
-"img/school/teaching-learning.webp"
+"img/school/teaching-learning.webp",
+"img/school-3d/add.webp",
+"img/school-3d/bell.webp",
+"img/school-3d/calendar.webp",
+"img/school-3d/delete.webp",
+"img/school-3d/download.webp",
+"img/school-3d/edit.webp",
+"img/school-3d/filter.webp",
+"img/school-3d/home.webp",
+"img/school-3d/moon.webp",
+"img/school-3d/online.webp",
+"img/school-3d/portfolio.webp",
+"img/school-3d/print.webp",
+"img/school-3d/quality.webp",
+"img/school-3d/records.webp",
+"img/school-3d/reports.webp",
+"img/school-3d/restore.webp",
+"img/school-3d/school-management.webp",
+"img/school-3d/search.webp",
+"img/school-3d/services.webp",
+"img/school-3d/settings.webp",
+"img/school-3d/share.webp",
+"img/school-3d/star.webp",
+"img/school-3d/students.webp",
+"img/school-3d/teachers.webp",
+"img/school-3d/teams.webp",
+"img/school-3d/view.webp"
 ],
-"extras": "extras.6ab1ca204f.js",
+"extras": "extras.4a885f23d6.js",
 "more": [
 "fonts/plex.css",
 "fonts/plex-arabic-400-arabic.woff2",
@@ -125,5 +151,5 @@
 "view.5125642e85.css",
 "view.b2f6986608.js"
 ],
-"shell": "shell.d37cf1cb2f.css"
+"shell": "shell.f4a31b2768.css"
 }
