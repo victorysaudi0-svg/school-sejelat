@@ -81,7 +81,7 @@
     cover: "calendar", calendar: "calendar", occasions: "calendar", students: "students", stu360: "students", teacher: "teachers", svisit: "teachers",
     committees: "teams", minutes: "teams", cagenda: "teams", pmeet: "teams", plan: "quality", aplan: "quality", cplan: "quality", hplan: "quality", guide: "quality",
     reports: "reports", kpi: "reports", monthly: "reports", portfolio: "portfolio", evidence: "portfolio", tachieve: "portfolio", tree: "portfolio",
-    backup: "restore", merge: "restore", yearend: "restore", chglog: "restore", "school-info": "school-management", setup: "settings", tools: "services",
+    backup: "restore", esign: "edit", merge: "restore", yearend: "restore", chglog: "restore", "school-info": "school-management", setup: "settings", tools: "services",
     letters: "edit", corresp: "records", morning: "bell", board: "bell", screen: "view", tbooks: "records", lrc: "records", exams: "records", examwork: "records" };
   var S3D_LINE = { clipList: "records", users: "students", trend: "reports", book: "records", calendar: "calendar", fileText: "records", checkSq: "quality",
     fileChart: "reports", calCheck: "calendar", present: "reports", trophy: "star", compass: "quality", sparkles: "star", map: "quality", bulb: "star",
@@ -160,6 +160,7 @@
   var ACTIONS = [
     ["cards", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال.", "students", "card"],
     ["tree", "شجرة الإنجاز", "صورة لإنجاز مدرستك: ورقة لكل سجل تخضرّ مع إنجازه، جاهزة للمشاركة.", "achieve", "evid"],
+    ["esign", "التوقيع الإلكتروني لمدير المدرسة", "ارسم توقيع المدير أو ارفعه ليظهر تلقائيًا في القرارات والخطابات والمحاضر.", "support", "filePen"],
     ["merge", "دمج نسختين احتياطيتين", "اجمع عمل أكثر من جهاز في ملف واحد.", "support", "backup"],
     ["lic", "الاشتراك والتفعيل", "تجربة مجانية ٣٠ يومًا، ثم اشتراك لكل مدرسة برمز واحد لكل أجهزتها.", "support", "key"],
     ["install", "تثبيت البرنامج على الجهاز", "أيقونة على جهازك تفتح السجلات في نافذة مستقلة وتعمل دون إنترنت.", "support", "app"],
@@ -211,7 +212,7 @@
   function tone(x) { var c = catOf(x.cat); return c ? c.tone : 1; }
   function itemIcon(x) { return schoolIcon(x, "svc"); }
   function linkAttrs(x) { return x.act ? 'href="#" data-srx="' + x.act + '"' : 'href="' + esc(x.h) + '"'; }
-  function runAction(a) { ({ cards: openCards, tree: openTree, merge: openMerge, lic: openLicense, install: openInstall, update: openUpdate }[a] || function () {})(); }
+  function runAction(a) { ({ esign: function () { window.__srEsig && window.__srEsig(); }, cards: openCards, tree: openTree, merge: openMerge, lic: openLicense, install: openInstall, update: openUpdate }[a] || function () {})(); }
   function go(h) {
     if (/^srx:/.test(h)) return runAction(h.slice(4));
     if ((location.hash || "#") === h) { scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -758,6 +759,7 @@
     "school-info": ["البيانات والإعداد", "em", "building", "اسم المدرسة وبياناتها لترويسة كل الصفحات."],
     setup: ["البيانات والإعداد", "em", "wand", "إدخال بيانات المدرسة والمنسوبين في ثلاث خطوات."],
     backup: ["البيانات والإعداد", "teal", "download", "تنزيل بياناتك في ملف واسترجاعها على أي جهاز."],
+    esign: ["البيانات والإعداد", "gold", "filePen", "توقيع المدير يظهر تلقائيًا في القرارات والخطابات والمحاضر."],
     merge: ["البيانات والإعداد", "teal", "merge", "جمع عمل أكثر من جهاز في ملف واحد."],
     lic: ["البيانات والإعداد", "gold", "key", "الفترة التجريبية وتفعيل اشتراك المدرسة."],
     install: ["البيانات والإعداد", "teal", "monitor", "تثبيت البرنامج ليعمل دون إنترنت."],
@@ -1010,6 +1012,11 @@
     var h1 = head.querySelector("h1"); trail.push([(x && x.t) || (h1 && h1.textContent.trim()) || document.title]);
     page.insertAdjacentHTML("afterbegin", crumbs(trail));
     /* the service's 3D icon beside the page title (decorative; the title already names it) */
+    if ((h === "#school-info" || h === "#letters") && !page.querySelector(".srx-esig-note")) {
+      var es = null; try { es = JSON.parse(localStorage.getItem("sr-x-esig") || "null"); } catch (e) {}
+      head.insertAdjacentHTML("afterend", '<div class="srx-esig-note">' + UI.doc + "<span>" + (es && es.src ? (es.on !== false ? "التوقيع الإلكتروني لمدير المدرسة مفعّل ويظهر في المستندات." : "التوقيع الإلكتروني محفوظ لكن إظهاره متوقف.") : "أضف التوقيع الإلكتروني لمدير المدرسة ليظهر تلقائيًا في القرارات والخطابات.") +
+        '</span><button type="button" class="srx-btn sm" data-srx="esign">' + (es && es.src ? "إدارة التوقيع" : "إضافة التوقيع") + "</button></div>");
+    }
     var ik = x || (/^#r-/.test(h) ? "records" : h === "#setup" ? "settings" : null);
     if (ik && h1 && !head.querySelector(":scope > .sx3")) { h1.insertAdjacentHTML("beforebegin", schoolIcon(ik, "lg")); head.classList.add("srx-th3"); }
   }

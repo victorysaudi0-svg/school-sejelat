@@ -47,6 +47,9 @@ LOCAL = [
     ('extra:B.extra,done:ge,assets:A}', 'extra:B.extra,done:ge,assets:A,pdfrec:await(window.__srPdfBk?window.__srPdfBk().catch(()=>void 0):void 0)}'),
     ('if(!e||e.app!=="school-records")throw new Error("الملف ليس نسخة احتياطية من هذا الموقع");',
      'if(!e||e.app!=="school-records")throw new Error("الملف ليس نسخة احتياطية من هذا الموقع");try{e.pdfrec&&window.__srPdfRs&&await window.__srPdfRs(e.pdfrec)}catch(_){}'),
+    # The principal's electronic signature (src/pdfrec.js, window.__srSig) on every document before it is shown, printed or saved.
+    ('a.className="fill sig",a.textContent="……………",e.replaceWith(a)}),t.body.innerHTML}',
+     'a.className="fill sig",a.textContent="……………",e.replaceWith(a)}),(function(){try{window.__srSig&&window.__srSig(t)}catch(_){}})(),t.body.innerHTML}'),
     # Wording that must match the 30-day trial + per-school subscription.
     ('"السجلات المدرسية · منصة مجانية لمدارس المملكة"', '"السجلات المدرسية · منصة لمدارس المملكة"'),
     ('<li>استخدام المنصة مجانًا في أعمال مدرستك.</li>', '<li>استخدام المنصة في أعمال مدرستك خلال الفترة التجريبية المجانية (٣٠ يومًا)، ثم باشتراك فعّال للمدرسة.</li>'),

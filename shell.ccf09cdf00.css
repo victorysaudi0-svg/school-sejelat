@@ -872,3 +872,16 @@ header.srx-th3>*{grid-column:2;justify-self:start;max-width:100%}
 header.srx-th3>.sx3{grid-column:1;grid-row:span 2;--sx:64px;align-self:center}
 @media (max-width:760px){header.srx-th3>.sx3{--sx:48px}header.srx-th3{column-gap:12px}}
 .srp-file{background:var(--sr-surface,#fff);border-color:var(--sr-border,#e2e8f0)}
+
+/* ===== 5d) Signature lines in documents (all templates): a plain line on the text's baseline instead of a box, and the principal's e-signature ===== */
+html body .doc span.fill.sig,html body .lprev span.fill.sig,html body .pdfhost span.fill.sig{margin:0 .3em;height:auto;min-width:40mm;border:0;border-bottom:1px solid #8C9A97;border-radius:0;vertical-align:baseline;line-height:1.1}
+html body span.fill.sig.esig{color:inherit!important;min-width:0;border:0;line-height:0;vertical-align:middle}
+html body span.fill.sig.esig img{display:inline-block;height:14mm;max-width:50mm;object-fit:contain;vertical-align:middle;margin-block:-2mm}
+@media screen{html.srx-dark span.fill.sig.esig img{background:#fff;border-radius:4px;padding:1px 4px}}
+.srx-esig-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:10px 14px;border-radius:12px;background:var(--sr-beige,#F5EBD9);color:#5C4A24;font-size:14px;border:1px solid #E6D3AE}
+.srx-esig-note>svg{width:18px;height:18px;flex:none}.srx-esig-note span{flex:1;min-width:200px}
+html.srx-dark .srx-esig-note{background:#3A3020;color:#E2C58F;border-color:#5a4a2a}
+.srp-esig-cur{display:flex;align-items:center;gap:12px;margin:6px 0 12px;padding:8px 12px;border:1px dashed var(--sr-border,#d6e0dc);border-radius:10px}
+.srp-esig-cur img{max-height:56px;max-width:220px;background:#fff;border-radius:6px}
+@media print{.srx-esig-note{display:none}}
+p.sgl{margin-top:.35em}

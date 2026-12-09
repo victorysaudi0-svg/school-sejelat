@@ -2100,6 +2100,138 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     var rm = el.querySelector("[data-rm]"); if (rm) rm.onclick = function () { prSetVal(me, k, ""); m.close(); };
   }
 
+  /* ---- electronic signature of the school principal (the app's HTML documents: decisions, letters, minutes…) ----
+     Saved on this device only (localStorage «sr-x-esig»). Every «التوقيع: ……» that belongs to the principal — the line
+     after «مدير المدرسة», a line holding the principal's name, or a signers' table column headed «مدير المدرسة» — shows it.
+     window.__srSig(root) is called by the app (patched in tools/build-extras.py) before a document is shown, printed or saved. */
+  var ESIG_KEY = "sr-x-esig", ESIG_MGR = /^\s*(مدير|مديرة)\s+المدرسة\s*[:：]?\s*$/;
+  function esigRaw() { try { return JSON.parse(localStorage.getItem(ESIG_KEY) || "null") || null; } catch (e) { return null; } }
+  function esigGet() { var v = esigRaw(); return v && v.src && v.on !== false ? v : null; }
+  function esigPrincipal() { try { var f = window.__SR && window.__SR.get("jA"); return String((typeof f === "function" && f()) || "").trim(); } catch (e) { return ""; } }
+  function esigIsMgr(sp, nm) {
+    var td = sp.closest("td"), blk = td || sp.closest("p,li,div"); if (!blk) return false;
+    if (td) {
+      var tr = td.parentElement, tb = td.closest("table"), i = [].indexOf.call(tr.cells, td);
+      for (var r = 0; tb && r < tb.rows.length && tb.rows[r] !== tr; r++) { var c = tb.rows[r].cells[i]; if (c && ESIG_MGR.test(c.textContent)) return true; }
+    }
+    var txt = blk.textContent.replace(/\s+/g, " ");
+    if (nm && txt.indexOf(nm) >= 0) return true;
+    if (td) return false;
+    for (var k = 0, prev = blk.previousElementSibling; prev && k < 2; k++, prev = prev.previousElementSibling) {
+      if (ESIG_MGR.test(prev.textContent)) return true;
+      if (k === 0 && blk.classList.contains("sgl") && nm && prev.textContent.indexOf(nm) >= 0) return true;
+    }
+    return false;
+  }
+  /* «الاسم: … التوقيع: ……» on one line → two centred lines (name, then signature), so the block lines up under its title */
+  function esigTidy(root) {
+    [].forEach.call(root.querySelectorAll("p > .fill.sig"), function (sp) {
+      var p = sp.parentNode, t = sp.previousSibling;
+      if (p.getAttribute("data-sgx") || !t || t.nodeType !== 3) return;
+      var i = t.nodeValue.lastIndexOf("التوقيع"); if (i < 0) return;
+      var before = "", n = p.firstChild; while (n && n !== t) { before += n.textContent; n = n.nextSibling; }
+      before += t.nodeValue.slice(0, i);
+      if (!/الاسم\s*[:：]/.test(before) || !before.trim()) return;
+      var d = p.ownerDocument, p2 = p.cloneNode(false);
+      p2.appendChild(d.createTextNode(t.nodeValue.slice(i)));
+      while (sp.nextSibling) p2.appendChild(sp.nextSibling);
+      p2.insertBefore(sp, p2.childNodes[1] || null);
+      t.nodeValue = t.nodeValue.slice(0, i).replace(/\s+$/, "");
+      p.setAttribute("data-sgx", "1"); p2.setAttribute("data-sgx", "1"); p2.classList.add("sgl");
+      p.parentNode.insertBefore(p2, p.nextSibling);
+    });
+  }
+  /* live previews that show the raw template text: «التوقيع: ……» → the same signature line the printed copy uses */
+  function esigDots(root) {
+    var host = root.closest ? root.closest(".lprev") : null, list = host ? [host] : [].slice.call(root.querySelectorAll(".lprev"));
+    list.forEach(function (h) {
+      var w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), hit = [], n;
+      while ((n = w.nextNode())) if (/التوقيع\s*[:：]?\s*(…{2,}|\.{4,}|_{5,})/.test(n.nodeValue) && !n.parentNode.closest(".fill,input,textarea")) hit.push(n);
+      hit.forEach(function (t) {
+        var parts = t.nodeValue.split(/(التوقيع\s*[:：]?\s*)(?:…{2,}|\.{4,}|_{5,})/), f = document.createDocumentFragment();
+        parts.forEach(function (x, i) {
+          if (i % 2 === 0) { if (x) f.appendChild(document.createTextNode(x)); return; }
+          f.appendChild(document.createTextNode(x)); var sp = document.createElement("span"); sp.className = "fill sig"; sp.textContent = "……………"; f.appendChild(sp);
+        });
+        t.parentNode.replaceChild(f, t);
+      });
+    });
+  }
+  function esigApply(root) {
+    if (!root || !root.querySelectorAll) return;
+    if (root.ownerDocument === document || root === document.body) esigDots(root);
+    esigTidy(root);
+    var v = esigGet(), nm = esigPrincipal();
+    [].forEach.call(root.querySelectorAll(".fill.sig"), function (sp) {
+      var on = sp.classList.contains("esig");
+      if (v && esigIsMgr(sp, nm)) {
+        if (on && sp.firstChild && sp.firstChild.getAttribute && sp.firstChild.getAttribute("src") === v.src) return;
+        sp.classList.add("esig"); sp.textContent = "";
+        var im = (sp.ownerDocument || document).createElement("img"); im.src = v.src; im.alt = "توقيع مدير المدرسة"; sp.appendChild(im);
+      } else if (on) { sp.classList.remove("esig"); sp.textContent = "……………"; }
+    });
+  }
+  window.__srSig = esigApply;
+  /* previews built inside the page (letters, decisions…) */
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      var tg = m.target && m.target.closest && m.target.closest(".lprev");
+      if (tg) { esigApply(tg); return; }
+      [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && (n.matches(".fill.sig, .lprev") || n.querySelector(".fill.sig, .lprev"))) esigApply(n.matches(".fill.sig") ? n.parentNode : n); });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  function openEsig() {
+    var cur = esigRaw(), nm = esigPrincipal();
+    var m = modal('<h2 class="srx-mt">التوقيع الإلكتروني لمدير المدرسة</h2>' +
+      '<p class="srp-hint">يظهر تلقائيًا مكان «التوقيع» الخاص بمدير المدرسة' + (nm ? " (" + esc(nm) + ")" : "") + ' في القرارات والخطابات والمحاضر عند المعاينة والطباعة والتنزيل. يُحفظ على هذا الجهاز فقط.</p>' +
+      (cur && cur.src ? '<div class="srp-esig-cur"><span>التوقيع الحالي:</span><img alt="التوقيع الحالي" src="' + esc(cur.src) + '"></div>' : "") +
+      '<div class="srp-tabs" role="tablist"><button type="button" role="tab" data-tab="draw" aria-selected="true">رسم بالقلم أو الإصبع</button><button type="button" role="tab" data-tab="up" aria-selected="false">صورة من الجهاز</button><button type="button" role="tab" data-tab="lib" aria-selected="false">المحفوظة</button></div>' +
+      '<div data-pane="draw"><canvas class="srp-pad" width="720" height="260" aria-label="مساحة التوقيع"></canvas><button class="srx-btn" type="button" data-clear>مسح</button></div>' +
+      '<div data-pane="up" hidden><label class="srx-btn">اختيار صورة<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-file></label><p class="srp-hint">يُفضّل صورة بخلفية شفافة (PNG). تُصغَّر الصورة وتبقى على جهازك.</p><img class="srp-previmg" alt="" hidden></div>' +
+      '<div data-pane="lib" hidden><div class="srp-lib"></div></div>' +
+      '<label class="srp-chk"><input type="checkbox" data-on' + (!cur || cur.on !== false ? " checked" : "") + '> إظهاره في المستندات</label>' +
+      '<p class="srp-hint" data-msg role="status"></p>' +
+      '<div class="srx-mb"><button class="srx-btn pri" type="button" data-save>حفظ</button>' + (cur ? '<button class="srx-btn" type="button" data-rm>حذف التوقيع</button>' : "") + '<button class="srx-btn" type="button" data-close>إغلاق</button></div>');
+    var el = m.el, pad = el.querySelector(".srp-pad"), g = pad.getContext("2d"), drawn = false, up = null, pick = null, tab = "draw", msg = el.querySelector("[data-msg]");
+    g.lineWidth = 3.2; g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#0b2a6b";
+    var last = null, xy = function (e) { var R = pad.getBoundingClientRect(); return [(e.clientX - R.left) * pad.width / R.width, (e.clientY - R.top) * pad.height / R.height]; };
+    pad.addEventListener("pointerdown", function (e) { last = xy(e); try { pad.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    pad.addEventListener("pointermove", function (e) { if (!last) return; var p = xy(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; drawn = true; });
+    pad.addEventListener("pointerup", function () { last = null; });
+    el.querySelector("[data-clear]").onclick = function () { g.clearRect(0, 0, pad.width, pad.height); drawn = false; };
+    el.querySelector("[data-file]").onchange = function () {
+      var fl = this.files && this.files[0]; if (!fl) return;
+      if (fl.size > 8e6) { msg.textContent = "الصورة كبيرة جدًا (أكثر من ٨ ميغابايت)."; return; }
+      var rd = new FileReader(); rd.onload = function () {
+        prShrink(rd.result, 700, "image/png").then(function (s) { up = s; var i = el.querySelector(".srp-previmg"); i.src = s; i.hidden = false; msg.textContent = ""; })
+          .catch(function () { msg.textContent = "تعذّر قراءة الصورة."; });
+      }; rd.readAsDataURL(fl);
+    };
+    prMeta("lib", []).then(function (lib) {
+      var box = el.querySelector(".srp-lib"); lib = lib.filter(function (q) { return q.kind === "sig"; });
+      box.innerHTML = lib.length ? lib.map(function (it) { return '<button type="button" class="srp-libi" data-lib="' + esc(it.id) + '"><img alt="" src="' + esc(it.src) + '"><small>توقيع</small></button>'; }).join("") : '<p class="srp-hint">لا توجد تواقيع محفوظة من «السجلات والنماذج» بعد.</p>';
+      box.onclick = function (e) {
+        var b = e.target.closest("[data-lib]"); if (!b) return;
+        var it = lib.filter(function (q) { return q.id === b.getAttribute("data-lib"); })[0]; pick = it && it.src;
+        [].forEach.call(box.querySelectorAll("[data-lib]"), function (q) { q.classList.toggle("on", q === b); });
+      };
+    });
+    el.querySelector(".srp-tabs").onclick = function (e) {
+      var b = e.target.closest("[data-tab]"); if (!b) return; tab = b.getAttribute("data-tab");
+      [].forEach.call(el.querySelectorAll("[data-tab]"), function (q) { q.setAttribute("aria-selected", q === b); });
+      [].forEach.call(el.querySelectorAll("[data-pane]"), function (q) { q.hidden = q.getAttribute("data-pane") !== tab; });
+    };
+    var put = function (v) { try { if (v) localStorage.setItem(ESIG_KEY, JSON.stringify(v)); else localStorage.removeItem(ESIG_KEY); } catch (e) { msg.textContent = "تعذّر الحفظ على هذا الجهاز."; return false; } esigApply(document.body); return true; };
+    el.querySelector("[data-save]").onclick = function () {
+      var on = el.querySelector("[data-on]").checked;
+      var src = tab === "draw" ? (drawn ? prTrim(pad) : null) : tab === "up" ? up : pick;
+      if (!src && !(cur && cur.src)) { msg.textContent = tab === "draw" ? "ارسم التوقيع أولًا." : tab === "up" ? "اختر صورة أولًا." : "اختر من المحفوظة أولًا."; return; }
+      if (put({ src: src || cur.src, on: on, at: Date.now() })) { m.close(); toast(on ? "✓ حُفظ التوقيع الإلكتروني وسيظهر في المستندات" : "✓ حُفظ التوقيع، وإظهاره في المستندات متوقف"); }
+    };
+    var rm = el.querySelector("[data-rm]"); if (rm) rm.onclick = function () { if (put(null)) { m.close(); toast("حُذف التوقيع الإلكتروني من هذا الجهاز"); } };
+  }
+  window.__srEsig = openEsig;
+
   /* ---- export & print (pdf-lib): the original pages, with what was entered drawn over them ---- */
   var prFontP = null;
   function prFont() { if (!prFontP) prFontP = document.fonts && document.fonts.load ? document.fonts.load('400 40px "IBM Plex Sans Arabic"').catch(function () {}) : Promise.resolve(); return prFontP; }
@@ -2516,7 +2648,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     cover: "calendar", calendar: "calendar", occasions: "calendar", students: "students", stu360: "students", teacher: "teachers", svisit: "teachers",
     committees: "teams", minutes: "teams", cagenda: "teams", pmeet: "teams", plan: "quality", aplan: "quality", cplan: "quality", hplan: "quality", guide: "quality",
     reports: "reports", kpi: "reports", monthly: "reports", portfolio: "portfolio", evidence: "portfolio", tachieve: "portfolio", tree: "portfolio",
-    backup: "restore", merge: "restore", yearend: "restore", chglog: "restore", "school-info": "school-management", setup: "settings", tools: "services",
+    backup: "restore", esign: "edit", merge: "restore", yearend: "restore", chglog: "restore", "school-info": "school-management", setup: "settings", tools: "services",
     letters: "edit", corresp: "records", morning: "bell", board: "bell", screen: "view", tbooks: "records", lrc: "records", exams: "records", examwork: "records" };
   var S3D_LINE = { clipList: "records", users: "students", trend: "reports", book: "records", calendar: "calendar", fileText: "records", checkSq: "quality",
     fileChart: "reports", calCheck: "calendar", present: "reports", trophy: "star", compass: "quality", sparkles: "star", map: "quality", bulb: "star",
@@ -2595,6 +2727,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   var ACTIONS = [
     ["cards", "بطاقات الطلاب وماسح التأخر", "اطبع بطاقة برمز لكل طالب، وامسح بطاقات المتأخرين بكاميرا الجوال.", "students", "card"],
     ["tree", "شجرة الإنجاز", "صورة لإنجاز مدرستك: ورقة لكل سجل تخضرّ مع إنجازه، جاهزة للمشاركة.", "achieve", "evid"],
+    ["esign", "التوقيع الإلكتروني لمدير المدرسة", "ارسم توقيع المدير أو ارفعه ليظهر تلقائيًا في القرارات والخطابات والمحاضر.", "support", "filePen"],
     ["merge", "دمج نسختين احتياطيتين", "اجمع عمل أكثر من جهاز في ملف واحد.", "support", "backup"],
     ["lic", "الاشتراك والتفعيل", "تجربة مجانية ٣٠ يومًا، ثم اشتراك لكل مدرسة برمز واحد لكل أجهزتها.", "support", "key"],
     ["install", "تثبيت البرنامج على الجهاز", "أيقونة على جهازك تفتح السجلات في نافذة مستقلة وتعمل دون إنترنت.", "support", "app"],
@@ -2646,7 +2779,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   function tone(x) { var c = catOf(x.cat); return c ? c.tone : 1; }
   function itemIcon(x) { return schoolIcon(x, "svc"); }
   function linkAttrs(x) { return x.act ? 'href="#" data-srx="' + x.act + '"' : 'href="' + esc(x.h) + '"'; }
-  function runAction(a) { ({ cards: openCards, tree: openTree, merge: openMerge, lic: openLicense, install: openInstall, update: openUpdate }[a] || function () {})(); }
+  function runAction(a) { ({ esign: function () { window.__srEsig && window.__srEsig(); }, cards: openCards, tree: openTree, merge: openMerge, lic: openLicense, install: openInstall, update: openUpdate }[a] || function () {})(); }
   function go(h) {
     if (/^srx:/.test(h)) return runAction(h.slice(4));
     if ((location.hash || "#") === h) { scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -3193,6 +3326,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     "school-info": ["البيانات والإعداد", "em", "building", "اسم المدرسة وبياناتها لترويسة كل الصفحات."],
     setup: ["البيانات والإعداد", "em", "wand", "إدخال بيانات المدرسة والمنسوبين في ثلاث خطوات."],
     backup: ["البيانات والإعداد", "teal", "download", "تنزيل بياناتك في ملف واسترجاعها على أي جهاز."],
+    esign: ["البيانات والإعداد", "gold", "filePen", "توقيع المدير يظهر تلقائيًا في القرارات والخطابات والمحاضر."],
     merge: ["البيانات والإعداد", "teal", "merge", "جمع عمل أكثر من جهاز في ملف واحد."],
     lic: ["البيانات والإعداد", "gold", "key", "الفترة التجريبية وتفعيل اشتراك المدرسة."],
     install: ["البيانات والإعداد", "teal", "monitor", "تثبيت البرنامج ليعمل دون إنترنت."],
@@ -3445,6 +3579,11 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     var h1 = head.querySelector("h1"); trail.push([(x && x.t) || (h1 && h1.textContent.trim()) || document.title]);
     page.insertAdjacentHTML("afterbegin", crumbs(trail));
     /* the service's 3D icon beside the page title (decorative; the title already names it) */
+    if ((h === "#school-info" || h === "#letters") && !page.querySelector(".srx-esig-note")) {
+      var es = null; try { es = JSON.parse(localStorage.getItem("sr-x-esig") || "null"); } catch (e) {}
+      head.insertAdjacentHTML("afterend", '<div class="srx-esig-note">' + UI.doc + "<span>" + (es && es.src ? (es.on !== false ? "التوقيع الإلكتروني لمدير المدرسة مفعّل ويظهر في المستندات." : "التوقيع الإلكتروني محفوظ لكن إظهاره متوقف.") : "أضف التوقيع الإلكتروني لمدير المدرسة ليظهر تلقائيًا في القرارات والخطابات.") +
+        '</span><button type="button" class="srx-btn sm" data-srx="esign">' + (es && es.src ? "إدارة التوقيع" : "إضافة التوقيع") + "</button></div>");
+    }
     var ik = x || (/^#r-/.test(h) ? "records" : h === "#setup" ? "settings" : null);
     if (ik && h1 && !head.querySelector(":scope > .sx3")) { h1.insertAdjacentHTML("beforebegin", schoolIcon(ik, "lg")); head.classList.add("srx-th3"); }
   }
@@ -3720,6 +3859,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
       else if (id === "cards") openCards();
       else if (id === "tree") openTree();
       else if (id === "merge") openMerge();
+      else if (id === "esign") { if (window.__srEsig) window.__srEsig(); }
       else if (id === "qr" || id === "voice") {
         var on = opt(id, "1") === "1"; setOpt(id, on ? "0" : "1");
         c.querySelector(".srx-sw").textContent = on ? "○ متوقف — اضغط للتفعيل" : "● مفعّل — اضغط للإيقاف";

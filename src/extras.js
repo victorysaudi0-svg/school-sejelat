@@ -1472,6 +1472,7 @@
       else if (id === "cards") openCards();
       else if (id === "tree") openTree();
       else if (id === "merge") openMerge();
+      else if (id === "esign") { if (window.__srEsig) window.__srEsig(); }
       else if (id === "qr" || id === "voice") {
         var on = opt(id, "1") === "1"; setOpt(id, on ? "0" : "1");
         c.querySelector(".srx-sw").textContent = on ? "○ متوقف — اضغط للتفعيل" : "● مفعّل — اضغط للإيقاف";

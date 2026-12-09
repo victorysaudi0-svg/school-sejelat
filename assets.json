@@ -1,5 +1,5 @@
 {
-"app": "app.c5cfc5f2d3.js",
+"app": "app.1b89dea4c9.js",
 "img": [
 "img/007bc1349962.jpg",
 "img/0956e962df78.jpg",
@@ -129,7 +129,7 @@
 "img/school-3d/teams.webp",
 "img/school-3d/view.webp"
 ],
-"extras": "extras.4a885f23d6.js",
+"extras": "extras.5e4a6c21c7.js",
 "more": [
 "fonts/plex.css",
 "fonts/plex-arabic-400-arabic.woff2",
@@ -151,5 +151,5 @@
 "view.5125642e85.css",
 "view.b2f6986608.js"
 ],
-"shell": "shell.f4a31b2768.css"
+"shell": "shell.ccf09cdf00.css"
 }
